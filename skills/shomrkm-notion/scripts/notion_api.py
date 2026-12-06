@@ -11,6 +11,8 @@ Notion を読み書きするために使う。token が指すワークスペー�
     notion_api.py get <page_id> [--content]
     notion_api.py create <db> --props JSON [--content-file PATH]
     notion_api.py update <page_id> --props JSON
+    notion_api.py ai-ready [--from DATE] [--to DATE] [--date-prop PROP]
+                           [--include-done] [--content] [--limit N]
 
 <db> は tasks / projects / knowledge / lifelog / review / links / books。
 
@@ -24,6 +26,7 @@ Notion の内部表現を知る必要はない。
 """
 
 import argparse
+import datetime
 import json
 import os
 import sys
@@ -310,18 +313,11 @@ def markdown_to_blocks(md):
     return blocks
 
 
-def cmd_query(args):
-    ds = resolve_ds(args.db)
-    body = {"page_size": min(args.limit, 100)}
-    if args.filter:
-        body["filter"] = json.loads(args.filter)
-    if args.sort:
-        prop, _, direction = args.sort.partition(":")
-        body["sorts"] = [{"property": prop,
-                          "direction": "descending" if direction == "desc" else "ascending"}]
-
+def query_all(ds, body, limit):
+    """data source を検索し、ページングしながら最大 limit 件を返す。"""
+    body = dict(body, page_size=min(limit, 100))
     results, cursor = [], None
-    while len(results) < args.limit:
+    while len(results) < limit:
         if cursor:
             body["start_cursor"] = cursor
         res = request("POST", f"/data_sources/{ds}/query", body)
@@ -329,17 +325,72 @@ def cmd_query(args):
         cursor = res.get("next_cursor")
         if not cursor or not res.get("has_more"):
             break
+    return results[:limit]
 
-    print(json.dumps([simplify(p) for p in results[:args.limit]],
-                     ensure_ascii=False, indent=2))
+
+def page_content(page_id):
+    blocks = request("GET", f"/blocks/{page_id}/children?page_size=100")
+    return "\n".join(blocks_to_markdown(blocks.get("results", [])))
+
+
+def iso_date(value):
+    """argparse 用。YYYY-MM-DD 以外は使い方の誤りとして弾く。"""
+    try:
+        return datetime.date.fromisoformat(value).isoformat()
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"YYYY-MM-DD 形式で指定してください: {value}")
+
+
+def cmd_query(args):
+    ds = resolve_ds(args.db)
+    body = {}
+    if args.filter:
+        body["filter"] = json.loads(args.filter)
+    if args.sort:
+        prop, _, direction = args.sort.partition(":")
+        body["sorts"] = [{"property": prop,
+                          "direction": "descending" if direction == "desc" else "ascending"}]
+    results = query_all(ds, body, args.limit)
+    print(json.dumps([simplify(p) for p in results], ensure_ascii=False, indent=2))
 
 
 def cmd_get(args):
     page = request("GET", f"/pages/{args.page_id}")
     out = simplify(page)
     if args.content:
-        blocks = request("GET", f"/blocks/{args.page_id}/children?page_size=100")
-        out["content"] = "\n".join(blocks_to_markdown(blocks.get("results", [])))
+        out["content"] = page_content(args.page_id)
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+
+
+def cmd_ai_ready(args):
+    """AI が実行してよいチケット (labels に ai-ready) を日付範囲で取り出す。"""
+    if args.date_from and args.date_to and args.date_from > args.date_to:
+        die(f"--from ({args.date_from}) が --to ({args.date_to}) より後です。", 2)
+
+    conds = [{"property": "labels", "multi_select": {"contains": "ai-ready"}}]
+    if args.date_from:
+        conds.append({"property": args.date_prop,
+                      "date": {"on_or_after": args.date_from}})
+    if args.date_to:
+        conds.append({"property": args.date_prop,
+                      "date": {"on_or_before": args.date_to}})
+    if not args.include_done:
+        # 完了・中止済みと archive 済みは実行対象にならない
+        conds += [
+            {"property": "task_type", "select": {"does_not_equal": "Completed"}},
+            {"property": "task_type", "select": {"does_not_equal": "Closed"}},
+            {"property": " is_archived", "checkbox": {"equals": False}},
+        ]
+
+    ds = DATA_SOURCES["tasks"]
+    body = {"filter": {"and": conds},
+            "sorts": [{"property": args.date_prop, "direction": "ascending"}]}
+    out = []
+    for page in query_all(ds, body, args.limit):
+        item = simplify(page)
+        if args.content:
+            item["content"] = page_content(page["id"])
+        out.append(item)
     print(json.dumps(out, ensure_ascii=False, indent=2))
 
 
@@ -380,6 +431,18 @@ def main():
     q.add_argument("--sort", help="PROP:asc | PROP:desc")
     q.add_argument("--limit", type=int, default=25)
     q.set_defaults(func=cmd_query)
+
+    a = sub.add_parser("ai-ready", help="ai-ready のタスクを日付範囲で取得する")
+    a.add_argument("--from", dest="date_from", type=iso_date, help="この日以降 (YYYY-MM-DD)")
+    a.add_argument("--to", dest="date_to", type=iso_date, help="この日以前 (YYYY-MM-DD)")
+    a.add_argument("--date-prop", default="due_date",
+                   choices=["due_date", "working date", "completed_at"],
+                   help="範囲を当てる日付プロパティ (既定: due_date)")
+    a.add_argument("--include-done", action="store_true",
+                   help="Completed / Closed / archive 済みも含める")
+    a.add_argument("--content", action="store_true", help="各チケットの本文も取得する")
+    a.add_argument("--limit", type=int, default=50)
+    a.set_defaults(func=cmd_ai_ready)
 
     g = sub.add_parser("get", help="ページを取得する")
     g.add_argument("page_id")

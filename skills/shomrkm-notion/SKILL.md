@@ -40,7 +40,7 @@ DB ID・プロパティ名・GTD の運用ルールは**どちらのモードで
 ## コア原則
 
 **1. 推測しない。不明点は AskUserQuestion で必ず確認する。**
-- task_type、due_date、Tags、Status などはユーザーが明示しない限り推測しない
+- task_type、due_date、labels、Tags、Status などはユーザーが明示しない限り推測しない
 - 1依頼あたり質問は2-3問までに絞る (暴走しない)
 - 相対日付 (「明日」「今週中」) は今日基準で解決して**ユーザーに提示して確認**
 
@@ -69,6 +69,8 @@ DB ID・プロパティ名・GTD の運用ルールは**どちらのモードで
 |---|---|---|
 | タスク追加 / 明日 / Today / Next Actions / Wait for / Someday / TODO | `references/tasks-workflow.md` | Tasks DB |
 | タスクを完了 / Closed に / Archive | `references/tasks-workflow.md` | Tasks DB |
+| タスクにラベルを付ける・外す / ai-ready を付ける | `references/tasks-workflow.md` | Tasks DB |
+| ai-ready のチケットを取る / AI に任せられるタスクは | `references/query-patterns.md` | Tasks DB |
 | プロジェクト作成 / Project 追加 / プロジェクト化 | `references/tasks-workflow.md` | Projects DB |
 | Project ページの本文を読む・書く / Progress Summary 更新 | `references/tasks-workflow.md` | Projects DB |
 | Daily Log / 今日の振り返り / 学んだこと記録 | `references/lifelog-workflow.md` | LifeLog |

@@ -82,6 +82,14 @@ scripts/notion_api.py query links \
         {"property":"due_date","date":{"on_or_before":"2026-07-31"}}]}
 ```
 
+### ai-ready のチケットを日付範囲で取る
+
+```bash
+scripts/notion_api.py ai-ready --from 2026-12-01 --to 2026-12-14 --content
+```
+
+`labels` に `ai-ready` があり未完了のタスクを、`due_date` の範囲で絞って本文ごと返す。オプションは `query-patterns.md` の「ai-ready のチケット」を参照。
+
 ### ページの取得
 
 ```bash
@@ -107,7 +115,7 @@ scripts/notion_api.py create knowledge \
   --content-file /tmp/note.md
 ```
 
-日付は `"2026-07-31"` の文字列でよい (`date:due_date:start` のような expanded 記法は不要 — それは MCP 側の書き方)。
+日付は `"2026-07-31"` の文字列でよい (`date:due_date:start` のような expanded 記法は不要 — それは MCP 側の書き方)。multi_select は `"labels": ["ai-ready"]` のように配列で渡す。
 
 ### 更新
 
@@ -118,6 +126,8 @@ scripts/notion_api.py update <page_id> --props '{
   "completed_at": "2026-07-26"
 }'
 ```
+
+multi_select の更新は配列全体の置き換えになる。`labels` に値を足すときは、先に `get <page_id>` で今の値を読み、足した配列を渡す。
 
 ## MCP モードとの機能差
 

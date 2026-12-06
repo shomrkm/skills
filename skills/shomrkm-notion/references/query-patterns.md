@@ -31,6 +31,41 @@ mcp__notion__notion-query-database-view
 
 同じく In-Progress view を取得後、`task_type=Next Actions` で client-side filter。
 
+### 「ai-ready のチケットは?」(日付範囲つき)
+
+`ai-ready` は AI がチケットを読むだけで実行できるタスク (`databases.md` 参照)。取り出し方は `NOTION_TOKEN` の有無で決める。実行モード (`SHOMRKM_NOTION_USE_API`) には関係しない。
+
+**`NOTION_TOKEN` があるとき: スクリプトを1回実行する**
+
+```bash
+# 期限が 12/1〜12/14 の未完了 ai-ready チケットを、本文つきで
+scripts/notion_api.py ai-ready --from 2026-12-01 --to 2026-12-14 --content
+```
+
+| オプション | 意味 |
+|---|---|
+| `--from` / `--to` | 範囲の両端 (その日を含む)。片方だけでもよく、両方省くと全期間 |
+| `--date-prop` | 範囲を当てる日付。既定 `due_date`。`working date` / `completed_at` も可 |
+| `--include-done` | Completed / Closed / archive 済みも含める (既定は除外) |
+| `--content` | 各チケットの本文 (Goal / Constraints / Context / References) を markdown で付ける |
+| `--limit` | 最大件数 (既定 50) |
+
+結果は期限の昇順で、各チケットの `url`・プロパティ・(指定時は) 本文を JSON で返す。AI に作業させるならこれを `--content` 付きで取れば、チケットごとに fetch し直す必要がない。日付が空のチケットは範囲指定すると落ちる。
+
+**`NOTION_TOKEN` がないとき: SQL を1本投げる**
+
+```sql
+SELECT url, "Name", "task_type", "date:due_date:start" AS due, "description", "project"
+FROM "collection://b2b78cf4-0ad7-4bba-bfde-3f2691b3be25"
+WHERE EXISTS (SELECT 1 FROM json_each("labels") WHERE value = 'ai-ready')
+  AND "date:due_date:start" BETWEEN ? AND ?
+  AND "task_type" NOT IN ('Completed', 'Closed')
+  AND " is_archived" = '__NO__'
+ORDER BY due
+```
+
+`params` に `["2026-12-01", "2026-12-14"]` を渡す。本文は SQL で取れないので、作業に入るチケットだけ `notion-fetch` する。
+
 ### 「未読の Links は?」
 
 Links の **Unread** view:
@@ -168,6 +203,19 @@ WHERE " is_archived" = '__NO__'
 
 `true` / `false` ではなく `'__YES__'` / `'__NO__'`。
 
+### multi_select は JSON 配列の文字列
+
+Tasks の `labels` は SQL では `'["ai-ready"]'` のような文字列で返る。`"labels" = 'ai-ready'` は一致しない。`json_each` で要素を展開して比較する:
+
+```sql
+SELECT "Name", "task_type", "labels"
+FROM "collection://b2b78cf4-0ad7-4bba-bfde-3f2691b3be25"
+WHERE EXISTS (SELECT 1 FROM json_each("labels") WHERE value = 'ai-ready')
+  AND " is_archived" = '__NO__'
+```
+
+`LIKE '%ai-ready%'` は別の値に部分一致するので使わない。
+
 ### 完了タスクは archive されている (集計時の最重要ポイント)
 
 運用上、`task_type = 'Completed'` のタスクはほぼすべて ` is_archived = '__YES__'` になっている (実測: Completed 1654件がすべて archived、非 archived の Completed は 0件)。
@@ -190,6 +238,7 @@ WHERE " is_archived" = '__NO__'
 - ❌ query-database-view の view_url を間違える (`v=` の後の id を databases.md で正確に確認)
 - ❌ rollup / formula を SELECT する (`progress`, `is_completed`, `is_delayed` は読めない)
 - ❌ 日付を生の列名で SELECT する (`due_date` ではなく `date:due_date:start`)
+- ❌ multi_select を `=` で比較する (`labels` は JSON 配列の文字列。`json_each` を使う)
 
 ## 8. 出力フォーマット例
 

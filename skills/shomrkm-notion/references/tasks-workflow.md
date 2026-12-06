@@ -11,6 +11,8 @@
 - 「Today に」「Next Actions に」「Wait for に」「Someday に」
 - 「Routin に」(ルーティン)
 - 「完了にする」「Completed」「Closed にする」「Archive」
+- 「ラベル付けて」「ai-ready にして」「ラベル外して」
+- 「ai-ready のチケット取って」「今週 AI に任せられるタスクは?」
 - 「プロジェクト作成」「Project に追加」「プロジェクト化」
 
 ## 2. AskUserQuestion で必ず確認すること
@@ -28,6 +30,8 @@
 4. **description**: ユーザーがタスクの中身を一言で述べていない場合のみ確認 (任意でOK)
 
 すでにユーザーが明示した項目は再確認しない。
+
+`labels` は確認項目に入れない。ユーザーが「ai-ready で」のように明示したときだけ付け、それ以外は空のまま作る。内容から推測して付けない。
 
 ### ステータス更新時
 
@@ -52,6 +56,7 @@
       "date:due_date:is_datetime": 0,
       "description": "(ユーザーが明示した場合のみ)"
       // project relation はあれば追加: "project": ["https://www.notion.so/<project-page-id>"]
+      // labels はユーザーが明示した場合のみ: "labels": ["ai-ready"]
     }
   }]
 }
@@ -87,6 +92,38 @@ Notion MCP の実際の引数構造は tool スキーマに従う (`data_source_
   }
 }
 ```
+
+### labels を付ける・外す
+
+`labels` は multi_select なので、書き込んだ配列で**全体が置き換わる**。既存タスクを触るときは次の順で行う:
+
+1. `notion-fetch` で対象タスクの今の `labels` と本文を読む
+2. 付けるなら今の配列に足し、外すなら今の配列から除く
+3. 組み立てた配列全体を `notion-update-page` で書く
+
+```jsonc
+// 今の labels が ["foo"] のタスクに ai-ready を足す
+{
+  "properties": {
+    "labels": ["foo", "ai-ready"]
+  }
+}
+```
+
+すべて外すときは空配列 `[]` を書く。
+
+### ai-ready を付けるときの確認
+
+`ai-ready` は「AI がチケットを読むだけで実行できる」という宣言なので、付ける前に手順1で読んだ内容を確かめる:
+
+- `description` にタスクの説明がある
+- `## Goal` に完了条件が書かれていて、テンプレートの `{Task completion conditions 1}` のままではない
+
+欠けていれば付けずに、何が足りないかを AskUserQuestion で示し、「書き足してから付ける / このまま付ける」を選んでもらう。新規作成と同時に `ai-ready` を付けるときは、Task Template の構造 (`databases.md` 参照) で本文を書き、Goal はユーザーから聞く。
+
+### ai-ready のチケットを取り出す
+
+日付範囲を指定して取るときは `scripts/notion_api.py ai-ready` を使う。手順は `query-patterns.md` の「ai-ready のチケット」を参照。
 
 ## 4. プロジェクトの新規作成
 
@@ -141,6 +178,11 @@ AskUserQuestion で確認:
 - ❌ 日付を `"due_date": "2026-05-12"` のように生プロパティで書く (正しくは expanded `date:due_date:start`)
 - ❌ ユーザーが「Today」と言ったのに `due_date` を聞かない (Today なら通常 due_date も今日)
 - ❌ 完了時に `completed_at` を書き忘れる
+- ❌ プロパティ名を `label` (単数形) と書く (正しくは `labels`)
+- ❌ 内容から推測して `labels` を付ける (ユーザーが明示したときだけ)
+- ❌ 既存タスクの `labels` を fetch せずに上書きする (他の値が消える)
+- ❌ Goal が空のチケットに黙って `ai-ready` を付ける (AI が完了条件を判断できない)
+- ❌ `databases.md` にない labels の選択肢を勝手に作る
 
 ## 7. 出力フォーマット
 

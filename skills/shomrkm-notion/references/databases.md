@@ -31,6 +31,8 @@
 | `working date` | date | 作業日。書き込みは `date:working date:start` (スペース注意) |
 | `completed_at` | date | 完了日。書き込みは `date:completed_at:start` |
 | `description` | text | タスクの説明 |
+| `labels` | multi_select | タスクの付加属性 (下記)。**複数形 `labels`** (`label` ではない) |
+| `estimate` | number | 見積もり。数値で書く |
 | `project` | relation → Projects | 所属プロジェクト |
 | `Knowledge` | relation → Knowledge | 関連ナレッジ |
 | `tasks` | relation → Knowledge | 関連ナレッジ (別経路) |
@@ -49,6 +51,14 @@
 - `Routin` (灰) **← Routine ではなく Routin (原文ママ)**
 - `Closed` (茶)
 
+### labels の選択肢 (完全一致必須)
+
+| 値 | 意味 |
+|---|---|
+| `ai-ready` (ピンク) | AI がチケット (プロパティと本文) を読むだけでタスクを実行できる状態 |
+
+`task_type` が GTD の進行状態を表すのに対し、`labels` は状態と独立した属性を表す。1タスクに複数付けられ、空でもよい。新しい選択肢はユーザーが明示したときだけ作る。
+
 ### 主要 View
 
 | View 名 | URL | 用途 |
@@ -58,21 +68,29 @@
 | By Project | `https://www.notion.so/shomrkm/66adfdd3961e48c8a533ec01dbf24478?v=259d4af9764f804b875d000ca1894a5b` | プロジェクト別 |
 | All | `https://www.notion.so/shomrkm/66adfdd3961e48c8a533ec01dbf24478?v=243175a531f54dbea1a40e279b565eef` | アクティブ全部 |
 
-### テンプレ "Template" の content 構造
+### テンプレート "Task Template" の構造
+
+DB のデフォルトテンプレート (`https://www.notion.so/b08ad0d5061147d4921a1e48b949f68e`)。タスクの説明は本文ではなく `description` プロパティに書く。
 
 ```
-## Description
----
-
 ## Goal
 ---
-- [ ] goal 1
-- [ ] goal 2
+- [ ] {完了条件 1}
+- [ ] {完了条件 2}
+※ 検証できる条件で書く
 
-## Learning Note
+## Constraints
 ---
-(Knowledge へのリンクボタン)
+{実行時の制約}
+
+## Context
+---
+
+## References
+---
 ```
+
+AI が `ai-ready` のチケットを実行するときは、`description` とこの4セクションを読んで作業内容と完了条件を判断する。
 
 ---
 
@@ -445,3 +463,5 @@ relation は関連ページの URL の配列 (JSON 文字列):
 ```
 
 または JSON 文字列。tool のスキーマに従う。
+
+**更新時は配列全体が置き換わる。** 既存ページに値を1つ足すときは、先に fetch して今の値を読み、そこに足した配列を書き込む。`["ai-ready"]` だけを書くと、他に付いていた値が消える。
