@@ -1,40 +1,22 @@
-# knowledge-workflow.md — Knowledge DB への記録
+# knowledge-workflow.md: Knowledge にまとめる
 
-`references/databases.md` の Knowledge セクションを先に Read していること。
+Knowledge にはあとで読み返す知識を書く。その日の出来事は `lifelog-workflow.md` で LifeLog に書く。
 
-ユーザーの方針: **柔軟に記録**。Cornell Note 強制ではない。
+## 確認する項目
 
-## 1. このワークフローのトリガー
+1. `Title`: 指定がなければ、内容を短く要約した案を出す。ユーザーの発言をそのままタイトルにしない。
+2. `Tags`: 既存のタグ (`databases.md`) から 3〜5 個を示して選んでもらう。新しいタグは、ユーザーが望んだときだけ作る。
+3. `description`: 1 行の要約を下書きして確認してもらう。
+4. 本文の形: 内容に合わせて提案する。Cornell Note はユーザーが望んだときだけ使う。
+   - 手順: 箇条書き
+   - 概念の理解: Cornell Note
+   - トラブルシューティング: 問題、原因、解決
+5. `is leaning note`: 学習ノートにするか。
+6. `Status`: 既定は `in-progress`。完成していれば `completed`。
 
-ユーザーがこれらの語を含むとき:
+関連しそうな既存の Knowledge を `notion-search` で探し、`Related Knowledge` に入れるかを聞いてもよい。
 
-- 「Knowledge にまとめる」「Knowledge に追加」「ナレッジ化」
-- 「学習ノート」「Cornell Note」「Learning Note」
-- 「(技術トピック) について整理しておきたい」
-- 「(知見) をストックしたい」
-
-「ささっと記録」「Daily Log」「今日の気づき」なら `lifelog-workflow.md` 側 (出来事系)。**体系的・再利用したい知識**は Knowledge。
-
-## 2. AskUserQuestion で必ず確認すること
-
-1. **`Title`**: 内容から候補を提示 (ユーザーが明示してなければ)
-2. **`Tags`**: 内容から既存タグ候補を 3-5 個提示し選択させる
-   - 例: 「Claude Code の hooks」→ 候補 `claude` + `AI` + `Productivity` + `手順`
-3. **`description`**: 一行要約。AI が下書きして確認させる方式でOK
-4. **構造**: Cornell Note を使う?それとも内容に合わせた構造?
-   - 簡単な手順書なら箇条書き
-   - 概念の理解なら Cornell Note (Cue/Note/Summary)
-   - トラブルシューティングなら問題/原因/解決
-5. **`is leaning note`** (typo そのまま): 学習ノートとしてマークするか
-6. **`Status`**: デフォルト `in-progress`、完成しているなら `completed`
-
-### Related Knowledge の提案
-
-内容から関連がありそうな既存 Knowledge を `notion-search` で検索し、候補をユーザーに提示して relation を張るか確認。これは任意なので、ユーザーが「いい」と言えばスキップ。
-
-## 3. 書き込み手順
-
-### 標準的な記録 (柔軟構造)
+## 書き込み
 
 ```jsonc
 {
@@ -45,64 +27,24 @@
       "description": "PostToolUse など各イベントで実行する hook の書き方",
       "Tags": ["claude", "AI", "手順"],
       "Status": "in-progress",
-      "is leaning note": "__YES__"  // typo そのまま
+      "is leaning note": "__YES__"
     },
     "content": "(内容に合わせた markdown)"
   }]
 }
 ```
 
-### Cornell Note 形式
+Cornell Note にするときは、本文に `assets/templates/cornell-note.md` の構造を入れ、会話から次を下書きする。書き込む前に下書きを見せて承認をもらう。
 
-content に `assets/templates/cornell-note.md` を展開し、AI が会話内容から:
-- **Cue**: 「この内容を思い出すための問い」を 2-3 個生成
-- **Note**: 学んだ内容を箇条書きで整理
-- **Summary**: 一段落で要約
+- Cue: 内容を思い出すための問いを 2〜3 個
+- Note: 学んだことの箇条書き
+- Summary: 1 段落の要約
 
-を埋める。ユーザーに最終的な構造を確認してから書き込む。
+## 例
 
-## 4. Tags の選び方
+「Notion API の prompt caching まとめておきたい」: `Title` (例: 「Anthropic Prompt Caching」)、`Tags` (`AI`、`claude`、`Stock-doc`、`Prompt Engineering` から)、本文の形、`is leaning note`、`Status` を 1 回で聞いて作る。
 
-`references/databases.md` の Knowledge Tags リストを参照。**新規 Tag は極力作らない**:
-
-- 技術なら: `python`, `JavaScript`, `TypeScript`, `React`, `Ruby`, `Rails`, `Frontend`, `backend`, `AWS`, `Docker`, `git` など
-- AI/ツール: `AI`, `claude`, `MCP`, `Prompt Engineering`, `ChatGPT`, `Cursor`
-- 業務: `smarthr`, `Scrum`, `OKR`, `QA`, `CS`
-- 用途: `book`, `Learning Notes`, `wip`, `trouble-shooting`, `手順`, `Stock-doc`, `flow-doc`, `Favorite`, `Like`
-
-新規 Tag が本当に必要なら AskUserQuestion で「既存にないですが、新規で追加しますか?」と確認。
-
-## 5. 典型例
-
-### 例1: 「Notion API の prompt caching まとめておきたい」
-
-AskUserQuestion:
-- Title: 候補「Notion API の Prompt Caching」「Anthropic Prompt Caching」のどっち or その他
-- Tags: 候補 `AI` + `claude` + `Stock-doc` + `Prompt Engineering`
-- 構造: Cornell Note? シンプル箇条書き? トラブルシューティング型?
-- is leaning note: true?
-- Status: in-progress?
-
-OK → create-pages
-
-### 例2: 「Cornell Note で Notion API のページ作成ルール」
-
-AskUserQuestion:
-- Title 確認
-- Tags 提案
-- Status
-
-content には `cornell-note.md` テンプレを展開し、AI が Cue/Note/Summary を会話から下書きしてユーザーに見せて承認後書き込み。
-
-## 6. 避けるべき間違い
-
-- ❌ `is learning note` と書く (正しくは `is leaning note`)
-- ❌ Tags を勝手に新規追加する (既存優先)
-- ❌ Knowledge に時系列の出来事を書く (それは LifeLog)
-- ❌ Cornell Note を必ず使おうとする (ユーザーは柔軟記録派)
-- ❌ Title をユーザー発言のママでつける (短く要約したタイトルを提案する)
-
-## 7. 出力フォーマット
+## 報告の形
 
 ```
 ✓ Knowledge に追加しました
