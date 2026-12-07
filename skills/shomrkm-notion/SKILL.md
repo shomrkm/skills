@@ -1,15 +1,15 @@
 ---
 name: shomrkm-notion
-description: shomrkm の Notion ワークスペースを GTD ベースで効率的に操作する。Tasks DB / Projects DB / LifeLog / [GTD] Review / Knowledge / Links / Books の7つの主要DBへの追加・更新・検索を担う。「タスク追加して」「明日XX」「Today に入れて」「Daily Log」「週次レビュー」「Knowledge にまとめて」「未読のLinks」「読書記録」「Notion に書いて」「Notion から探して」など、shomrkm の Notion を触る依頼があれば必ずこのスキルを使うこと。DB ID やプロパティ名、GTD のステータス値は references/databases.md に正確に書かれているので、推測せず必ず参照する。
+description: shomrkm の Notion ワークスペースを GTD の運用ルールに沿って操作する。Tasks DB、Projects DB、LifeLog、[GTD] Reveiw DB、Knowledge、Links、Books の 7 つの DB にページを追加、更新、検索する。「タスク追加して」「明日XX」「Today に入れて」「Daily Log」「週次レビュー」「Knowledge にまとめて」「未読のLinks」「読書記録」「ai-ready のチケット」「Notion に書いて」「Notion から探して」のように shomrkm の Notion を触る依頼では、必ずこのスキルを使う。DB ID、プロパティ名、GTD のステータス値は references/databases.md にあるので、推測せずに参照する。
 ---
 
 # shomrkm-notion
 
-shomrkm の Notion ワークスペース専用の操作スキル。GTD ベースの運用ルールに沿って Tasks/Projects/LifeLog/[GTD] Review/Knowledge/Links/Books を扱う。
+shomrkm の Notion ワークスペースを操作するためのスキル。GTD の運用ルールに沿って、Tasks DB、Projects DB、LifeLog、[GTD] Reveiw DB、Knowledge、Links、Books の 7 つの DB を扱う。
 
 ## いつ使うか
 
-ユーザー (shomrkm) が以下のような依頼をしたとき:
+shomrkm が次のような依頼をしたときに使う。
 
 - 「タスク追加して」「明日XX」「Today に入れて」「Next Actions」「Wait for」
 - 「Daily Log 書く」「今日の振り返り」「学んだこと記録」
@@ -17,12 +17,12 @@ shomrkm の Notion ワークスペース専用の操作スキル。GTD ベース
 - 「Knowledge にまとめて」「ナレッジ化」「Cornell Note」
 - 「読んだ記事」「Links に追加」「後で読む」「未読の Links」
 - 「読書記録」「本を追加」
-- 「今日のタスクは？」「進行中のプロジェクトは？」「最近の Knowledge」
+- 「今日のタスクは？」「進行中のプロジェクトは？」「最近の Knowledge」「ai-ready のチケット」
 - 「Notion に書いて」「Notion から探して」
 
-## 最初に: 実行モードを判定する
+## 最初に実行モードを判定する
 
-**Notion を触る前に、環境変数 `SHOMRKM_NOTION_USE_API` を確認する。**
+Notion を触る前に、環境変数 `SHOMRKM_NOTION_USE_API` を確認する。
 
 ```bash
 [ "${SHOMRKM_NOTION_USE_API:-}" = "true" ] && echo "API" || echo "MCP"
@@ -30,100 +30,104 @@ shomrkm の Notion ワークスペース専用の操作スキル。GTD ベース
 
 | 値 | 使う経路 |
 |---|---|
-| `true` | **REST API**。`references/api-mode.md` を Read して `scripts/notion_api.py` を使う |
-| 未設定 / その他 | **Notion MCP**。以下の手順どおり |
+| `true` | REST API。`references/api-mode.md` を読み、`scripts/notion_api.py` を使う |
+| 未設定、またはそれ以外 | Notion MCP。このファイルの手順に従う |
 
-会社 PC では MCP が会社のワークスペースに接続されており、個人の Notion を読み書きできない。その環境で `SHOMRKM_NOTION_USE_API=true` を設定して API 経由に切り替える。
+会社 PC では、Notion MCP が会社のワークスペースに接続されている。そのため MCP からは個人の Notion を読み書きできない。会社 PC では `SHOMRKM_NOTION_USE_API=true` を設定し、API 経由に切り替える。
 
-DB ID・プロパティ名・GTD の運用ルールは**どちらのモードでも共通**で、`references/databases.md` が正。
+DB ID、プロパティ名、GTD の運用ルールはどちらのモードでも同じで、`references/databases.md` を正とする。
 
-## コア原則
+## 守ること
 
-**1. 推測しない。不明点は AskUserQuestion で必ず確認する。**
-- task_type、due_date、labels、Tags、Status などはユーザーが明示しない限り推測しない
-- 1依頼あたり質問は2-3問までに絞る (暴走しない)
-- 相対日付 (「明日」「今週中」) は今日基準で解決して**ユーザーに提示して確認**
+### 推測しない
 
-**2. DB ID やプロパティ名は references/databases.md を必ず Read する。**
-- 推測でハードコードしない (typo を含めて完全一致でないと書き込みが失敗する)
-- 主要 typo の例: `Reveiw` (Review ではない)、`Bisiness` (Business ではない)、`Pratical` (Practical ではない)、`Raad it again` (Read ではない)、`is leaning note` (learning ではない)、`種別 ` (末尾スペースあり)
+- `task_type`、`due_date`、`labels`、`Tags`、`Status` は、ユーザーが指定しない限り推測で埋めない。
+- わからない項目は AskUserQuestion で聞く。文章で質問しない。
+- 1 回の依頼で聞くのは 2〜3 問を目安にし、多くても 4 問にする。AskUserQuestion は 1 回にまとめる。
+- ユーザーがすでに指定した項目は聞き直さない。
 
-**3. 今日基準で日付を解決する。**
-- 環境コンテキストの currentDate を使う (例: 2026-05-11)
-- ISO-8601 形式 (`YYYY-MM-DD`) で書き込む
-- `due_date` は `date:due_date:start` の expanded property で指定する
+### DB ID とプロパティ名は databases.md から写す
 
-**4. GTD 用語の整合性を守る。**
-- task_type の値は完全一致: `Today` / `Next Actions` / `Someday / Maybe` / `Wait for` / `Completed` / `Routin` / `Closed`
-- `Someday / Maybe` はスラッシュ前後にスペースがある (`Someday/Maybe` ではない)
-- `Routin` (Routine ではない、原文ママ)
+プロパティ名や選択肢は、typo も含めて完全に一致しないと書き込みが失敗する。記憶から書かずに `references/databases.md` を読んで写す。間違えやすいのは次の値だ。
 
-**5. 作成・更新後は必ず Notion の URL を返す。**
-- ユーザーがクリックして開けるようにする
+- `Reveiw` (Review ではない)
+- `Bisiness` (Business ではない)
+- `Pratical Book` (Practical ではない)
+- `Raad it again` (Read ではない)
+- `is leaning note` (learning ではない)
+- `種別 ` (末尾にスペースがある)
 
-## ルーティングテーブル
+### 日付は今日を基準に決める
 
-ユーザーの言葉から、まず読むべき reference ファイルを判断する:
+- 環境コンテキストの `currentDate` を今日として使う。
+- 「明日」「今週中」のような相対的な日付は、具体的な日付に直してからユーザーに確認する。たとえば今日が 2026-05-11 なら「明日は 2026-05-12 でよいか」と聞く。
+- 日付は `YYYY-MM-DD` で書く。MCP では `date:due_date:start` のように展開したプロパティ名を使う。
 
-| ユーザーが言ったら | 必ず Read する reference | 対象 DB |
+### GTD の値は完全一致で書く
+
+`task_type` の値は `Today`、`Next Actions`、`Someday / Maybe`、`Wait for`、`Completed`、`Routin`、`Closed` の 7 つだけだ。`Someday / Maybe` はスラッシュの前後にスペースがある。`Routin` は Notion 側の表記のままで、Routine ではない。
+
+### 作成・更新したページの URL を返す
+
+ユーザーがクリックして開けるように、作成または更新したページの URL を報告に含める。
+
+## 読む reference を決める
+
+ユーザーの言葉から、次に読む reference を決める。
+
+| ユーザーの言葉 | 読む reference | 対象の DB |
 |---|---|---|
-| タスク追加 / 明日 / Today / Next Actions / Wait for / Someday / TODO | `references/tasks-workflow.md` | Tasks DB |
-| タスクを完了 / Closed に / Archive | `references/tasks-workflow.md` | Tasks DB |
-| タスクにラベルを付ける・外す / ai-ready を付ける | `references/tasks-workflow.md` | Tasks DB |
-| ai-ready のチケットを取る / AI に任せられるタスクは | `references/query-patterns.md` | Tasks DB |
-| プロジェクト作成 / Project 追加 / プロジェクト化 | `references/tasks-workflow.md` | Projects DB |
-| Project ページの本文を読む・書く / Progress Summary 更新 | `references/tasks-workflow.md` | Projects DB |
-| Daily Log / 今日の振り返り / 学んだこと記録 | `references/lifelog-workflow.md` | LifeLog |
-| 週次レビュー / 今週の振り返り | `references/review-workflow.md` | [GTD] Reveiw DB |
-| Knowledge にまとめる / ナレッジ化 / Cornell Note | `references/knowledge-workflow.md` | Knowledge |
-| 読んだ記事 / Links に追加 / 後で読む / URL を保存 | `references/reading-workflow.md` | Links |
-| 本を追加 / 読書記録 / 読了 | `references/reading-workflow.md` | Books |
-| 今日のタスクは / 未読は / 進行中のプロジェクトは / 最近の〜 | `references/query-patterns.md` | 横断 |
-| (`SHOMRKM_NOTION_USE_API=true` のとき、上記すべて) | `references/api-mode.md` | 横断 |
+| タスク追加、明日、Today、Next Actions、Wait for、Someday、TODO | `references/tasks-workflow.md` | Tasks DB |
+| タスクを完了、Closed に、Archive | `references/tasks-workflow.md` | Tasks DB |
+| タスクにラベルを付ける・外す、ai-ready を付ける | `references/tasks-workflow.md` | Tasks DB |
+| ai-ready のチケットを取る、AI に任せられるタスクは | `references/query-patterns.md` | Tasks DB |
+| プロジェクト作成、Project 追加、プロジェクト化 | `references/tasks-workflow.md` | Projects DB |
+| Project ページの本文を読む・書く、Progress Summary 更新 | `references/tasks-workflow.md` | Projects DB |
+| Daily Log、今日の振り返り、学んだこと記録 | `references/lifelog-workflow.md` | LifeLog |
+| 週次レビュー、今週の振り返り | `references/review-workflow.md` | [GTD] Reveiw DB |
+| Knowledge にまとめる、ナレッジ化、Cornell Note | `references/knowledge-workflow.md` | Knowledge |
+| 読んだ記事、Links に追加、後で読む、URL を保存 | `references/reading-workflow.md` | Links |
+| 本を追加、読書記録、読了 | `references/reading-workflow.md` | Books |
+| 今日のタスクは、未読は、進行中のプロジェクトは、最近の〜 | `references/query-patterns.md` | 複数の DB |
 
-不明な場合は `references/databases.md` を Read して全体像を確認してから判断する。
+`SHOMRKM_NOTION_USE_API=true` のときは、上の reference に加えて `references/api-mode.md` も読む。どの reference にも当てはまらないときは、`references/databases.md` で全体を見てから決める。
 
-## ワークフロー (全タイプ共通)
+## 作業の流れ
 
-1. **ユーザーの依頼を分類** → 上のルーティングテーブルで該当 reference を特定
-2. **`references/databases.md` を Read** (DB ID / プロパティ正確値の参照)
-3. **該当 workflow reference を Read** (典型手順と必須確認事項)
-4. **AskUserQuestion で不明点を確認** (推測禁止)
-5. **Notion MCP ツールで書き込み or 読み取り**:
-   - 書き込み: `mcp__notion__notion-create-pages` / `mcp__notion__notion-update-page`
-   - 読み取り: `mcp__notion__notion-query-database-view` / `mcp__notion__notion-fetch` / `mcp__notion__notion-search`
-6. **結果を端的に報告し、URL を提示**
+1. 上の表で、依頼に対応する reference を決める。
+2. `references/databases.md` を読み、DB ID とプロパティ名を確認する。
+3. 対応する reference を読み、手順と確認する項目を確認する。
+4. わからない項目を AskUserQuestion で聞く。
+5. Notion MCP のツールで読み書きする。
+6. 結果を短く報告し、ページの URL を添える。
 
-## AskUserQuestion を使うときの一般則
+## Notion MCP のツール
 
-- **必ず確認**: 選択肢が複数あって推測不能な項目 (task_type、Category、Tags など)
-- **デフォルト提示+確認**: 相対日付 (「明日」→ `2026-05-12` で良いかを確認)
-- **省略OK**: ユーザーがすでに明示した項目 (再確認しない)
-- **質問の総数**: 1依頼あたり最大4問 (AskUserQuestion 1回で複数質問できる)
-- **テキスト質問は避ける**: 文章で確認しない。必ず AskUserQuestion ツールを使う
+ツール名の接頭辞は、MCP の接続方法によって変わる (例: `mcp__notion__notion-fetch`、`mcp__claude_ai_Notion__notion-fetch`)。このスキルでは接頭辞を省いて書く。
 
-## 主要 Notion MCP ツール (詳細は各 reference 参照)
+| ツール | 用途 |
+|---|---|
+| `notion-create-pages` | ページを作る。`parent` に `{"data_source_id": "collection://..."}` を渡す |
+| `notion-update-page` | ページを更新する。プロパティは `command: "update_properties"`、本文の部分置換は `command: "update_content"` |
+| `notion-query-data-sources` | DB を検索する。保存済みの view を使う `mode: "view"`、条件で絞る `mode: "rows"`、SQL の `mode: "sql"` がある |
+| `notion-fetch` | ページ、DB、data source の中身を取得する |
+| `notion-search` | ワークスペースをキーワードで検索する |
 
-- `mcp__notion__notion-create-pages`: 新規ページ作成。`data_source_url` (collection://...) と `properties` を指定
-- `mcp__notion__notion-update-page`: 既存ページのプロパティ更新
-- `mcp__notion__notion-query-database-view`: 既存 view を使ったクエリ (フィルタ・ソート済み)
-- `mcp__notion__notion-fetch`: 個別ページ・DBの詳細取得
-- `mcp__notion__notion-search`: ワークスペース全体の semantic search
+プロパティは次の形で書く。
 
-書き込み時の properties の書き方:
-- title プロパティ: そのプロパティ名 (DB により `Name` / `name` / `名前` / `Title` と異なる — `references/databases.md` で確認)
-- 日付プロパティ: `date:<column_name>:start` の **expanded property** を使う (例: `date:due_date:start`)
-- relation プロパティ: 関連ページの URL 配列 (JSON)
-- select: 選択肢の値そのもの (完全一致)
-- multi_select: 値の JSON 配列
+- タイトル: DB ごとに名前が違う (`Name`、`name`、`名前`、`Title`)。`references/databases.md` で確認する。
+- 日付: `date:<プロパティ名>:start` の形に展開する (例: `date:due_date:start`)。
+- relation: 関連ページの URL の配列。
+- select: 選択肢の値そのもの。
+- multi_select: 値の配列。更新すると配列全体が置き換わる。
 
-## 既存の汎用 Notion スキルとの違い
+## 汎用の Notion スキルは使わない
 
-`Notion:create-task`、`Notion:create-page`、`Notion:database-query` などの汎用スキルとは**併用しない**。本スキルは shomrkm の DB ID と GTD 運用ルールを内包した特化版で、汎用スキルでは shomrkm のワークフローを正確に再現できない (typo や GTD 用語の整合性を守れない)。
+`Notion:create-task`、`Notion:create-page`、`Notion:database-query` は使わない。汎用のスキルは shomrkm の DB ID も GTD の値も知らないので、typo を含むプロパティ名を正しく書けない。
 
-## 出力フォーマット
+## 報告の形
 
-タスク完了後の報告は端的に:
+作成や更新の報告は短くする。
 
 ```
 ✓ Tasks DB に追加しました
@@ -133,10 +137,11 @@ DB ID・プロパティ名・GTD の運用ルールは**どちらのモードで
   - URL: https://www.notion.so/35bd...
 ```
 
-クエリ結果は表形式または短いリスト形式で。
+検索の結果は、表か短いリストで示す。
 
-## 補足: 環境コンテキスト
+## 環境コンテキスト
 
-スキル実行時、システムコンテキストに以下があれば必ず利用する:
-- `currentDate`: 今日の日付 (相対日付の解決基準)
-- `userEmail`: ユーザー識別 (shomrkm の Notion のはず)
+システムコンテキストに次の値があれば使う。
+
+- `currentDate`: 今日の日付。相対的な日付を決める基準にする。
+- `userEmail`: ユーザーを識別する。shomrkm の Notion アカウントのはずだ。

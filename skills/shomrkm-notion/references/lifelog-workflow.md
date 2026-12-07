@@ -1,99 +1,101 @@
-# lifelog-workflow.md — LifeLog DB への Daily Log 記録
+# lifelog-workflow.md: LifeLog に Daily Log を書く
 
-`references/databases.md` の LifeLog セクションを先に Read していること。
+先に `references/databases.md` の LifeLog の節を読む。
 
-## 1. このワークフローのトリガー
+## このワークフローを使う依頼
 
-ユーザーがこれらの語を含むとき:
+ユーザーが次のように言ったときに使う。
 
 - 「Daily Log」「今日のログ」「今日の振り返り」
 - 「今日学んだこと」「今日の気づき」「ライフログ」
 - 「メモを残す」「LifeLog に書く」
 - 「(出来事を) 記録しておきたい」
 
-ただし、「学んだ技術的なこと→ Knowledge にまとめる」のニュアンスなら `knowledge-workflow.md` 側。LifeLog はもっと**雑な日記/出来事/気づき**寄り。
+LifeLog には、その日の出来事や気づきを手軽に書く。あとで読み返したい技術的な知識を整理したいときは、`knowledge-workflow.md` を使う。
 
-## 2. AskUserQuestion で必ず確認すること
+## ユーザーに確認する項目
 
-1. **Date**: 今日 (currentDate) でよいか確認。過去日付の補足記入なら指定の日付。
-2. **Tags**: ユーザーの内容に合いそうな既存タグを 1-3 個提示して選択させる
-   - 既存 Tag: `cook`, `Favorite`, `smarthr`, `Travel`, `AI`, `Prompt Engineering`, `CSS`, `メルマガ`, `週次まとめ`, `Memo`
-   - 「内容から推測すると `AI` と `Memo` が候補ですがどれを付けますか?」のように選択肢提示
-3. **URL**: 外部記事や URL の引用元があるか (ユーザーが URL を渡していれば自動セット)
-4. **Daily Log テンプレ を使うか**: 構造化 (ハイライト / 詰まった点 / 学び / 明日の一手) で書くか、フリーフォーマットか
+1. `Date`: 今日 (`currentDate`) でよいかを確認する。過去の日の分をあとから書くときは、その日にする。
+2. `Tags`: 内容に合う既存のタグを 1〜3 個示し、選んでもらう。
+   - 既存のタグは `cook`、`Favorite`、`smarthr`、`Travel`、`AI`、`Prompt Engineering`、`CSS`、`メルマガ`、`週次まとめ`、`Memo` だ。
+   - 「内容からは `AI` と `Memo` が合いそうです。どれを付けますか?」のように選択肢で聞く。
+3. `userDefined:URL`: 引用元の記事や URL があるか。ユーザーが URL を渡していれば、聞かずにそれを入れる。
+4. 本文の形: Daily Log のテンプレート (ハイライト、詰まった点、学び、明日の一手) で書くか、自由な形で書くか。
 
-### 「ささっと記録」のショートカット
+### 短い記録はすぐ作る
 
-ユーザーが詳細を述べずに「これ Daily Log に書いて」と言った場合、内容が短ければ:
-- Tags 候補と Date 確認だけして即作成
-- 内容を ` Name` または content 本文に入れる
+ユーザーが「これ Daily Log に書いて」とだけ言い、内容が短いときは、`Tags` と `Date` だけを確認してすぐにページを作る。内容は `Name` か本文に入れる。
 
-## 3. 書き込み手順
+## 書き込みの手順
 
-### Daily Log テンプレを使う場合
+### テンプレートで書く
 
-content には `assets/templates/daily-log.md` の構造を展開し、ユーザーの発言を該当セクションに割り振る:
+本文に `assets/templates/daily-log.md` の構造を入れ、ユーザーの話を各セクションに振り分ける。
 
 ```jsonc
 {
   "parent": { "data_source_id": "collection://3587b931-adde-44bb-bf56-4872c50a5ce8" },
   "pages": [{
     "properties": {
-      "Name": "Daily Log",  // または "Daily Log 2026-05-11" など
+      "Name": "Daily Log",  // "Daily Log 2026-05-11" のように日付を入れてもよい
       "date:Date:start": "2026-05-11",
       "date:Date:is_datetime": 0,
       "Tags": ["AI", "Memo"],
       "userDefined:URL": "(あれば)"
     },
-    "content": "(daily-log.md テンプレに沿った markdown)"
+    "content": "(daily-log.md の構造に沿った markdown)"
   }]
 }
 ```
 
-### フリーフォーマットの場合
+### 自由な形で書く
 
-`Name` にトピックを表す短いタイトル、content にユーザーの発言をそのまま整形して書く。
+`Name` に話題を表す短いタイトルを付け、本文にユーザーの話を整えて書く。
 
-### 学び (Fact / Because / Next) の埋め方
+### 「学び」を Fact、Because、Next に分ける
 
-ユーザーが「XX について学んだ」と言ったら:
-- **Fact**: 何があった/分かった (客観的事実)
-- **Because**: なぜそれが起きた/重要か (理由・洞察)
-- **Next**: 明日以降どうする (アクション)
+ユーザーが「XX について学んだ」と言ったら、次のように分ける。
 
-ユーザーの発言から埋められる部分のみ埋め、不足は空欄のまま (テンプレに「全部埋めなくてOK。1行だけでもOK。」とある通り)。
+- Fact: 何が起きたか、何がわかったか。
+- Because: なぜそれが起きたか、なぜそれが大事か。
+- Next: 明日以降にどうするか。
 
-## 4. 典型例
+ユーザーの話から書ける欄だけを埋め、書けない欄は空のままにする。テンプレートにも「全部埋めなくてOK。1行だけでもOK。」とある。
 
-### 例1: 「Claude Code の hooks の使い方を学んだ。Daily Log に書いて」
+## 例
 
-AskUserQuestion で:
-- Date = 2026-05-11 でよい？
-- Tags = `AI` + `claude` のような既存タグ... `claude` は LifeLog の Tag にはないので `AI` + `Memo` を提案
-- テンプレ構造で書く？
+### 「Claude Code の hooks の使い方を学んだ。Daily Log に書いて」
 
-OK が出たら作成。content の **Fact** に「Claude Code の hooks の使い方を学んだ」を埋める。
+AskUserQuestion で次の 3 つを聞く。
 
-### 例2: 「今日の出来事ささっと: 同僚と昼飯食べた、夕方に Cline 試した」
+- `Date` は 2026-05-11 でよいか。
+- `Tags` は `AI` と `Memo` でよいか。`claude` は LifeLog のタグにないので候補にしない。
+- テンプレートの構造で書くか。
 
-AskUserQuestion 簡略版:
-- Date = 今日でよい？
-- Tags = 候補 `Memo` + `AI` (Cline 関連) でよい？
+承認されたらページを作り、Fact に「Claude Code の hooks の使い方を学んだ」と書く。
 
-OK なら作成。content にユーザーの発言を箇条書きで:
+### 「今日の出来事ささっと: 同僚と昼飯食べた、夕方に Cline 試した」
+
+AskUserQuestion で次の 2 つだけを聞く。
+
+- `Date` は今日でよいか。
+- `Tags` は `Memo` と `AI` (Cline のため) でよいか。
+
+承認されたらページを作り、本文にユーザーの話を箇条書きで書く。
+
 ```
 - 同僚と昼飯食べた
 - 夕方に Cline 試した
 ```
 
-## 5. 避けるべき間違い
+## 避けること
 
-- ❌ `Date` プロパティを `Date:start` ではなく `Date` で書こうとする (expanded 必須)
-- ❌ Tags を新規でガンガン作る (既存タグから選ぶのが原則。新規が必要なら確認)
-- ❌ Daily Log を必ずテンプレ構造で書こうとする (ユーザーが嫌がる可能性。簡素でもOKと確認)
-- ❌ Knowledge にまとめるべき技術的学びを LifeLog に書く (用途を取り違える)
+- `Date` を `"Date": "2026-05-11"` と書く。MCP では `date:Date:start` に展開する。
+- 既存にないタグを作る。既存のタグから選び、新しいタグが要るときはユーザーに確認する。
+- いつもテンプレートの構造で書こうとする。ユーザーは短い記録を望むことがあるので、形を確認する。
+- あとで読み返す技術的な知識を LifeLog に書く。それは Knowledge に書く。
 
-## 6. 出力フォーマット
+## 報告の形
 
 ```
 ✓ LifeLog に追加しました

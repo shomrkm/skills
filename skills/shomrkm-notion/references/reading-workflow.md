@@ -1,51 +1,52 @@
-# reading-workflow.md — Links DB / Books DB の操作
+# reading-workflow.md: Links と Books の操作
 
-`references/databases.md` の Links / Books セクションを先に Read していること。
+先に `references/databases.md` の Links と Books の節を読む。
 
-## 1. このワークフローのトリガー
+## このワークフローを使う依頼
 
-### Links
+Links について、ユーザーが次のように言ったときに使う。
 
 - 「この記事 Links に追加」「後で読む」「あとで読み」
 - 「URL を保存」「ブックマーク」
-- 「読み終わった (Links の)」「Finished にする」
+- 「(Links の記事を) 読み終わった」「Finished にする」
 
-### Books
+Books について、ユーザーが次のように言ったときに使う。
 
 - 「本を追加」「読書記録」「読了」
-- 「(本のタイトル) 読んだ」
+- 「(書名) 読んだ」
 
-## 2. AskUserQuestion で必ず確認すること
+## ユーザーに確認する項目
 
-### Links 新規追加
+### Links にリンクを追加するとき
 
-1. **`userDefined:URL`** (URL): ユーザーが渡した URL。複数渡されたら全部処理
-2. **`Name` (タイトル)**: URL から fetch してタイトルを自動取得する (WebFetch ツール) のが理想。失敗したら AskUserQuestion でタイトル確認
-3. **`Category`**: `Technology` / `Design` / `Business` / `Document Writing` / `General` / `GIS` / `ai` のどれか。内容から候補を提示
-4. **`Label`**: 内容から既存 Label を 1-3 個提案 (`React`, `TypeScript` など、ユーザーが頻用するもの)
-5. **`Status`**: デフォルト `Ready to Start` (まだ読んでない)。すでに読んだ場合は `Finished`
-6. **`Read Date`**: Status が `Reading` or `Finished` なら今日 (確認)。`Ready to Start` なら不要
-7. **`AI summary`**: WebFetch で内容を取得できた場合、AI が短いサマリを書いて確認。希望しなければスキップ
+1. `userDefined:URL`: ユーザーが渡した URL。複数あれば、すべて追加する。
+2. `Name`: WebFetch で URL を開き、ページのタイトルを取る。取れなかったときは、AskUserQuestion でタイトルを聞く。
+3. `Category`: `Technology`、`Design`、`Business`、`Document Writing`、`General`、`GIS`、`ai` のどれか。内容から候補を示す。
+4. `Label`: 内容に合う既存の値を 1〜3 個示す (例: `React`、`TypeScript`)。
+5. `Status`: まだ読んでいなければ `Ready to Start` にする。これが既定だ。読み終えていれば `Finished` にする。
+6. `Read Date`: `Status` が `Reading` か `Finished` なら、今日でよいかを確認する。`Ready to Start` なら書かない。
+7. `AI summary`: WebFetch で内容を取れたときは、AI が短い要約を書いて確認してもらう。ユーザーが要らないと言えば書かない。
 
-### Links ステータス更新
+### Links のステータスを変えるとき
 
-「読み終わった」と言われたら:
-- 対象 Links 特定 (search または query-database-view "Unread")
-- `Status = Finished`、`Read Date = 今日`
+「読み終わった」と言われたら、次の順で更新する。
 
-### Books 新規追加
+1. `notion-search` か Unread の view で、対象のリンクを探す。
+2. `Status` を `Finished` にし、`Read Date` を今日にする。
 
-1. **`Name` (タイトル)**: ユーザーが明示
-2. **`Author`**: ユーザーが明示、または聞く
-3. **`Category`**: `Technical` / `Novel` / `Bisiness`(原文ママ) / `Financial` / `Essays` / `Pratical Book`(原文ママ) / `Other`
-4. **`Status`**: `Ready to Start` / `Reading` / `Finished` / `Close`
-5. **`Score /5`** (Finished の場合): ⭐絵文字。デフォルトは聞く
-6. **`Finished Date`** (Finished の場合): いつ読み終えたか
-7. **`Link`**: 書籍の URL があれば
+### Books に本を追加するとき
 
-## 3. 書き込み手順
+1. `Name`: ユーザーが言った書名。
+2. `Author`: ユーザーが言っていなければ聞く。
+3. `Category`: `Technical`、`Novel`、`Bisiness`、`Financial`、`Essays`、`Pratical Book`、`Other` のどれか。`Bisiness` と `Pratical Book` は Notion 側の typo のまま書く。
+4. `Status`: `Ready to Start`、`Reading`、`Finished`、`Close` のどれか。
+5. `Score /5`: `Finished` のときに聞く。値は ⭐ の絵文字だ。
+6. `Finished Date`: `Finished` のときに、読み終えた日を聞く。
+7. `Link`: 本の URL があれば入れる。
 
-### Links 新規
+## 書き込みの手順
+
+### Links に追加する
 
 ```jsonc
 {
@@ -57,13 +58,13 @@
       "Category": "Technology",
       "Label": ["claude code", "MCP"],
       "Status": "Ready to Start",
-      "AI summary": "(AI による短い要約)"
+      "AI summary": "(AI が書いた短い要約)"
     }
   }]
 }
 ```
 
-### Books 新規
+### Books に追加する
 
 ```jsonc
 {
@@ -82,11 +83,12 @@
 }
 ```
 
-### Status 更新 (読了)
+### Links を読了にする
 
 ```jsonc
 {
   "page_id": "https://www.notion.so/<page-url>",
+  "command": "update_properties",
   "properties": {
     "Status": "Finished",
     "date:Read Date:start": "2026-05-11",
@@ -95,45 +97,52 @@
 }
 ```
 
-## 4. WebFetch との連携
+## URL を渡されたときの流れ
 
-URL を渡されたら以下の順で処理:
+1. WebFetch で URL を開き、タイトルと要約を取る。取れなかったときは、AskUserQuestion でタイトルを聞く。
+2. 内容から `Category` と `Label` の候補を決める。
+3. AskUserQuestion で、すべての項目を 1 回で確認する。
+4. `notion-create-pages` でページを作る。
 
-1. WebFetch で URL を読み、タイトル・要約を取得 (失敗時は AskUserQuestion でタイトル確認)
-2. 内容から `Category` と `Label` の候補を提案
-3. AskUserQuestion で全項目をまとめて確認
-4. create-pages
+ユーザーが要約は要らないと言ったら、`AI summary` は書かない。
 
-ユーザーが「サマリ要らない」と言ったら AI summary はスキップ。
+## 例
 
-## 5. 典型例
+### 「これ Links に追加: https://example.com/article」
 
-### 例1: 「これ Links に追加: https://example.com/article」
+1. WebFetch で記事を開き、タイトル「XX について」と内容の概要を取る。
+2. AskUserQuestion で次の項目を確認する。
+   - `Category`: `Technology` か `ai`。
+   - `Label`: `LLM` と `Prompt Engineering`。
+   - `Status`: `Ready to Start`。
+   - `AI summary` を書くか。
+3. 承認されたら `notion-create-pages` でページを作る。
 
-1. WebFetch で取得 → タイトル「XX について」、内容ざっくり把握
-2. AskUserQuestion: Category 候補 `Technology` + `ai`、Label 候補 `LLM`, `Prompt Engineering`、Status `Ready to Start`、AI summary 要る?
-3. OK → create-pages
+### 「Clean Architecture 読了、5点」
 
-### 例2: 「Clean Architecture 読了、5点」
+1. `notion-search` で、Books にすでにこの本があるかを探す。
+2. あれば `notion-update-page` で更新し、なければ `notion-create-pages` で作る。
+3. AskUserQuestion で次の項目を確認する。
+   - `Author`: Robert C. Martin でよいか。
+   - `Category`: `Technical` で決まっている。
+   - `Score /5`: `⭐️⭐️⭐️⭐️⭐️`。
+   - `Finished Date`: 今日でよいか。
+4. 書き込む。
 
-1. notion-search で Books DB 内に既存があるか確認
-2. 既存あれば update-page、なければ create-pages
-3. AskUserQuestion: Author (デフォルト Robert C. Martin)、Category (Technical で確定)、Score /5 (`⭐️⭐️⭐️⭐️⭐️`)、Finished Date (今日でよい?)
-4. 書き込み
+## 避けること
 
-## 6. 避けるべき間違い
+- Books の `Category` を `Business` と書く。正しくは `Bisiness`。
+- Books の `Category` を `Practical Book` と書く。正しくは `Pratical Book`。
+- Books のプロパティ名を `Read it again` と書く。正しくは `Raad it again`。
+- Books の `Status` を `Closed` と書く。正しくは `Close`。Tasks DB と Links の `Closed` とは違う。
+- Links の URL のプロパティを `URL` と書く。MCP で書くときの名前は `userDefined:URL`。
+- `Score /5` を `5` のような数字で書く。正しくは `⭐️⭐️⭐️⭐️⭐️`。
+- 既存にない `Label` を作る。
 
-- ❌ Books の Category を `Business` と書く (正しくは `Bisiness`)
-- ❌ Books の Category を `Practical Book` と書く (正しくは `Pratical Book`)
-- ❌ Books の `Raad it again` を `Read it again` と書く
-- ❌ Books の Status を `Closed` と書く (正しくは `Close` — Tasks/Links とは違う)
-- ❌ Links の URL プロパティを `URL` で書く (内部名は `userDefined:URL`)
-- ❌ Score /5 を `5` のような数字で書く (正しくは `⭐️⭐️⭐️⭐️⭐️`)
-- ❌ Label を勝手に新規追加 (既存優先)
+## 報告の形
 
-## 7. 出力フォーマット
+Links に追加したとき:
 
-Links:
 ```
 ✓ Links に追加しました
   - Name: Claude Code Hooks
@@ -143,7 +152,8 @@ Links:
   - URL: https://www.notion.so/<page>
 ```
 
-Books:
+Books に追加したとき:
+
 ```
 ✓ Books に追加しました
   - Name: Clean Architecture

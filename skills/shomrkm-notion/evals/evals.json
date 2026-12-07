@@ -19,7 +19,7 @@
       "id": 3,
       "name": "query-today-tasks",
       "prompt": "今日やるタスク見せて",
-      "expected_output": "Tasks DB の In-Progress view を notion-query-database-view で取得し、task_type=Today のものだけを表形式で表示。各行に Notion URL を含める。書き込みは一切しない。",
+      "expected_output": "Tasks DB の In-Progress view を notion-query-data-sources (mode: view) で取得し、task_type=Today のものだけを表形式で表示。各行に Notion URL を含める。書き込みは一切しない。",
       "files": []
     },
     {
