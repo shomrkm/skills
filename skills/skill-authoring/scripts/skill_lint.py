@@ -5,7 +5,8 @@ Usage:
   skill_lint.py lint <skill-dir>
   skill_lint.py tokens <skill-dir> [--base <git-ref>]
 
-Output lines: <file>:<line>: <error|warn> <rule>: <message>
+Output lines: <file>:<line>: <error|warn|note> <rule>: <message>
+note is a place to reread, not a finding to resolve.
 Exit status: 1 if any error, else 0.
 """
 from __future__ import annotations
@@ -31,15 +32,11 @@ WHY_SENTENCE = [
     re.compile(r"(ため|ので|から)(だ|である|です)?[。.]?$"),
     re.compile(r"(なぜなら|理由は|理由[:：]|背景として|経緯として|という事情|原因になる|リスクになる)"),
     re.compile(r"(ため|ので|から)[)）]"),
-    re.compile(r"\b(because|the reason|this is why|this ensures|so that)\b", re.I),
+    re.compile(r"\b(because(?!\s*[:：])|the reason|this is why|this ensures|so that)\b", re.I),
 ]
 WHY_CLAUSE = re.compile(r"(ので|ため)、")
-VERBOSE = [
-    "することができる", "することができます", "を行う", "を行います", "ということになる",
-    "ということです", "となっております", "という形で", "に関しましては", "することが重要",
-    "に注意が必要", "ここでは", "について説明", "このスキルは", "必要に応じて", "適切に",
-    "しっかり", "きちんと", "非常に",
-]
+QUOTED = re.compile(r"「[^」]*」|『[^』]*』|\"[^\"]*\"|“[^”]*”")
+EXAMPLE_LINE = re.compile(r"^(NG|OK|例|悪い例|良い例|Bad|Good|Before|After)\s*[:：]", re.I)
 RESTATE_HEADING = re.compile(r"^#{1,6}\s*(避ける|やってはいけない|してはいけない|禁止事項|アンチパターン|NG|よくある間違い|anti-?patterns?|don'?ts?|pitfalls)", re.I)
 TRIGGER_HEADING = re.compile(r"^#{1,6}\s*(いつ使う|使うとき|使う場面|トリガー|when to use)", re.I)
 POINTER = re.compile(r"(?<![\w/.-])((?:references|scripts|assets)/[\w./-]*[\w-])")
@@ -62,9 +59,9 @@ class Report:
         order = sorted(self.items, key=lambda i: (i[0] != "SKILL.md", i[0], i[1]))
         for path, line, level, rule, msg in order:
             print(f"{path}:{line}: {level} {rule}: {msg}")
-        errors = sum(1 for i in self.items if i[2] == "error")
-        warns = len(self.items) - errors
-        print(f"-- {errors} error(s), {warns} warning(s)")
+        count = {lv: sum(1 for i in self.items if i[2] == lv) for lv in ("error", "warn", "note")}
+        print(f"-- {count['error']} error(s), {count['warn']} warning(s), {count['note']} note(s)")
+        errors = count["error"]
         return 1 if errors else 0
 
 
@@ -188,14 +185,14 @@ def check_body(rel: str, lines: list[str], start: int, rep: Report, top: bool) -
             continue
 
         text = strip_markup(line)
-        for s in sentences(text):
-            if any(p.search(s) for p in WHY_SENTENCE):
-                rep.add(rel, lineno, "warn", "why", f"理由の文: {s[:60]}")
-            elif WHY_CLAUSE.search(s):
-                rep.add(rel, lineno, "warn", "why", f"理由の節: {s[:60]}")
-        for phrase in VERBOSE:
-            if phrase in text:
-                rep.add(rel, lineno, "warn", "verbose", f"「{phrase}」")
+        if line.lstrip().startswith(">") or EXAMPLE_LINE.match(text):
+            continue
+        for sent in sentences(QUOTED.sub("「…」", line.strip())):
+            sent = strip_markup(sent)
+            if any(p.search(sent) for p in WHY_SENTENCE):
+                rep.add(rel, lineno, "note", "why", f"理由の文: {sent[:60]}")
+            elif WHY_CLAUSE.search(sent):
+                rep.add(rel, lineno, "note", "why", f"理由の節: {sent[:60]}")
     if table_rows:
         close_table(len(lines))
     close_section(len(lines))

@@ -36,7 +36,7 @@ class LintTest(unittest.TestCase):
         self.write("scripts/run.sh", "echo ok\n")
         code, out = self.lint()
         self.assertEqual(code, 0, out)
-        self.assertIn("0 error(s), 0 warning(s)", out)
+        self.assertIn("0 error(s), 0 warning(s), 0 note(s)", out)
 
     def test_over_100_lines_is_error(self):
         self.write("SKILL.md", FRONT + "行。\n" * 100)
@@ -62,11 +62,27 @@ class LintTest(unittest.TestCase):
         _, out = self.lint()
         self.assertIn("references/lonely.md:1: warn orphan", out)
 
-    def test_why_sentence_and_clause(self):
+    def test_why_is_note_and_does_not_fail(self):
         self.write("SKILL.md", FRONT + "\nAPI は遅いためだ。\n設定は消えるので、先に保存する。\n")
+        code, out = self.lint()
+        self.assertEqual(code, 0, out)
+        self.assertIn("note why: 理由の文: API は遅いためだ。", out)
+        self.assertIn("note why: 理由の節: 設定は消えるので、先に保存する。", out)
+        self.assertIn("0 warning(s), 2 note(s)", out)
+
+    def test_why_skips_mentions_examples_and_templates(self):
+        self.write("SKILL.md", FRONT + "\n"
+                   "「〜が、〜し、〜ので、〜」と読点でつなぎ続けない。\n"
+                   "NG: 将来の拡張性を考慮したためです。\n"
+                   "> 詰まった。だから\n"
+                   "- Because: なぜ起きたか\n")
         _, out = self.lint()
-        self.assertIn("理由の文: API は遅いためだ。", out)
-        self.assertIn("理由の節: 設定は消えるので、先に保存する。", out)
+        self.assertNotIn("why", out)
+
+    def test_set_phrases_are_not_linted(self):
+        self.write("SKILL.md", FRONT + "\n設定することができる。ここでは手順を説明する。\n")
+        _, out = self.lint()
+        self.assertIn("0 error(s), 0 warning(s), 0 note(s)", out)
 
     def test_long_bash_block_is_script_candidate(self):
         self.write("SKILL.md", FRONT + "\n```bash\na\nb\nc\nd\n```\n")
