@@ -184,7 +184,7 @@ def check_body(rel: str, lines: list[str], start: int, rep: Report, top: bool) -
             if TRIGGER_HEADING.match(line):
                 rep.add(rel, lineno, "warn", "dup", "いつ使うかは description に書く。本文の一覧は消す")
             elif RESTATE_HEADING.match(line):
-                rep.add(rel, lineno, "warn", "dup", "禁止の一覧は本文の言い直しになりやすい。本文にない項目だけを本文の規則に移す")
+                rep.add(rel, lineno, "warn", "dup", "禁止の一覧は本文の言い直しになりやすい。本文にない項目だけを規則に移し、一覧は消す")
             continue
 
         text = strip_markup(line)
