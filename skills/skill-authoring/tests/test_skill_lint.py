@@ -103,6 +103,14 @@ class LintTest(unittest.TestCase):
         _, out = self.lint()
         self.assertIn("references/a.md:1: warn dup", out)
 
+    def test_table_is_warned_in_any_doc(self):
+        table = "| a | b |\n|---|---|\n| 1 | 2 |\n"
+        self.write("SKILL.md", FRONT + "\n`references/a.md` を読む。\n\n" + table)
+        self.write("references/a.md", table)
+        _, out = self.lint()
+        self.assertIn("SKILL.md:10: warn table", out)
+        self.assertIn("references/a.md:1: warn table", out)
+
     def test_trigger_heading_in_body(self):
         self.write("SKILL.md", FRONT + "\n## いつ使うか\n")
         _, out = self.lint()

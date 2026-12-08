@@ -22,7 +22,6 @@ MAX_DESC = 1024
 WARN_DESC = 300
 MAX_SECTION = 25
 MAX_BLOCK = 12
-MAX_TABLE_ROWS = 12
 MIN_SCRIPT_CMDS = 4
 MIN_DUP_LEN = 20
 SUPPORT_DIRS = ("references", "scripts", "assets")
@@ -141,8 +140,7 @@ def check_body(rel: str, lines: list[str], start: int, rep: Report, top: bool) -
                     f"節「{section_title}」が {size} 行。全分岐で要らないなら references/ に出す")
 
     def close_table(end: int) -> None:
-        if top and table_rows > MAX_TABLE_ROWS:
-            rep.add(rel, table_start, "warn", "split", f"表が {table_rows} 行。references/ に出す")
+        rep.add(rel, table_start, "warn", "table", "表は使わない。「見出し: 値」の箇条書きにする")
 
     for idx in range(start, len(lines)):
         lineno = idx + 1
