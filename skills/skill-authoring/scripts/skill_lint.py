@@ -2,11 +2,12 @@
 """Lint a skill directory against the skill-authoring rules.
 
 Usage:
-  skill_lint.py lint <skill-dir>
+  skill_lint.py lint <skill-dir> [--base <git-ref>]
   skill_lint.py tokens <skill-dir> [--base <git-ref>]
 
 Output lines: <file>:<line>: <error|warn|note> <rule>: <message>
 note is a place to reread, not a finding to resolve.
+With --base, warn and note that already existed at <git-ref> are omitted.
 Exit status: 1 if any error, else 0.
 """
 from __future__ import annotations
@@ -15,6 +16,8 @@ import argparse
 import re
 import subprocess
 import sys
+import tempfile
+from collections import Counter
 from pathlib import Path
 
 MAX_LINES = 100
@@ -54,12 +57,14 @@ class Report:
     def add(self, path: str, line: int, level: str, rule: str, msg: str) -> None:
         self.items.append((path, line, level, rule, msg))
 
-    def emit(self) -> int:
+    def emit(self, omitted: int = 0) -> int:
         order = sorted(self.items, key=lambda i: (i[0] != "SKILL.md", i[0], i[1]))
         for path, line, level, rule, msg in order:
             print(f"{path}:{line}: {level} {rule}: {msg}")
         count = {lv: sum(1 for i in self.items if i[2] == lv) for lv in ("error", "warn", "note")}
         print(f"-- {count['error']} error(s), {count['warn']} warning(s), {count['note']} note(s)")
+        if omitted:
+            print(f"-- base にもあった warn と note {omitted} 件は省いた")
         errors = count["error"]
         return 1 if errors else 0
 
@@ -233,12 +238,12 @@ def check_duplicates(skill: Path, docs: list[Path], rep: Report) -> None:
                 seen[norm] = (rel, lineno)
 
 
-def lint(skill: Path) -> int:
+def collect(skill: Path) -> Report:
     rep = Report()
     skill_md = skill / "SKILL.md"
     if not skill_md.is_file():
         rep.add(str(skill), 0, "error", "missing", "SKILL.md がない")
-        return rep.emit()
+        return rep
     lines = skill_md.read_text(encoding="utf-8").splitlines()
     if len(lines) > MAX_LINES:
         rep.add("SKILL.md", len(lines), "error", "lines", f"{len(lines)} 行 (上限 {MAX_LINES})")
@@ -250,7 +255,41 @@ def lint(skill: Path) -> int:
         check_body(str(doc.relative_to(skill)), doc_lines, body_start if top else 0, rep, top)
     check_pointers(skill, docs, rep)
     check_duplicates(skill, docs, rep)
-    return rep.emit()
+    return rep
+
+
+def issue_key(item: tuple[str, int, str, str, str]) -> tuple[str, str, str, str]:
+    path, _, level, rule, msg = item
+    return path, level, rule, re.sub(r"\d+", "N", msg)
+
+
+def base_issues(skill: Path, base: str) -> Counter:
+    root = Path(git(skill, "rev-parse", "--show-toplevel").strip())
+    prefix = git(skill, "rev-parse", "--show-prefix").strip().rstrip("/")
+    exists = subprocess.run(["git", "-C", str(root), "cat-file", "-e", f"{base}:{prefix}"], capture_output=True)
+    if exists.returncode != 0:
+        return Counter()
+    with tempfile.TemporaryDirectory() as tmp:
+        archive = subprocess.run(["git", "-C", str(root), "archive", base, prefix], check=True, capture_output=True)
+        subprocess.run(["tar", "-x", "-C", tmp], input=archive.stdout, check=True)
+        return Counter(issue_key(i) for i in collect(Path(tmp) / prefix).items)
+
+
+def lint(skill: Path, base: str | None = None) -> int:
+    rep = collect(skill)
+    if not base:
+        return rep.emit()
+    known = base_issues(skill, base)
+    kept, omitted = [], 0
+    for item in rep.items:
+        key = issue_key(item)
+        if item[2] != "error" and known[key] > 0:
+            known[key] -= 1
+            omitted += 1
+        else:
+            kept.append(item)
+    rep.items = kept
+    return rep.emit(omitted)
 
 
 def extract_tokens(text: str) -> set[str]:
@@ -293,6 +332,7 @@ def main() -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     p_lint = sub.add_parser("lint")
     p_lint.add_argument("skill_dir", type=Path)
+    p_lint.add_argument("--base")
     p_tok = sub.add_parser("tokens")
     p_tok.add_argument("skill_dir", type=Path)
     p_tok.add_argument("--base", default="origin/main")
@@ -301,7 +341,7 @@ def main() -> int:
         print(f"{args.skill_dir}: ディレクトリがない", file=sys.stderr)
         return 2
     if args.cmd == "lint":
-        return lint(args.skill_dir)
+        return lint(args.skill_dir, args.base)
     return tokens(args.skill_dir, args.base)
 
 

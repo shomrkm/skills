@@ -117,17 +117,51 @@ class LintTest(unittest.TestCase):
         self.assertIn("description に書く", out)
 
 
+def commit_skill(repo, text):
+    skill = repo / "skills" / "demo"
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text(text, encoding="utf-8")
+    git = ["git", "-C", str(repo), "-c", "user.email=t@example.com", "-c", "user.name=t"]
+    subprocess.run(git[:3] + ["init", "-q"], check=True)
+    subprocess.run(git + ["add", "."], check=True)
+    subprocess.run(git + ["commit", "-qm", "init"], check=True)
+    return skill
+
+
+TABLE = "| a | b |\n|---|---|\n| 1 | 2 |\n"
+
+
+class BaseTest(unittest.TestCase):
+    def test_only_new_warnings_are_shown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = commit_skill(Path(tmp), FRONT + "\n" + TABLE)
+            (skill / "SKILL.md").write_text(FRONT + "\n" + TABLE + "\n本文。\n\n" + TABLE, encoding="utf-8")
+            _, out = run("lint", str(skill), "--base", "HEAD")
+            self.assertEqual(out.count("warn table"), 1, out)
+            self.assertIn("SKILL.md:14: warn table", out)
+            self.assertIn("base にもあった warn と note 1 件は省いた", out)
+
+    def test_errors_are_always_shown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = commit_skill(Path(tmp), FRONT + "行。\n" * 100)
+            code, out = run("lint", str(skill), "--base", "HEAD")
+            self.assertEqual(code, 1)
+            self.assertIn("error lines", out)
+
+    def test_new_skill_has_no_base(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = commit_skill(Path(tmp), FRONT)
+            new = skill.parent / "fresh"
+            new.mkdir()
+            (new / "SKILL.md").write_text(FRONT.replace("demo", "fresh") + "\n" + TABLE, encoding="utf-8")
+            _, out = run("lint", str(new), "--base", "HEAD")
+            self.assertIn("warn table", out)
+
+
 class TokensTest(unittest.TestCase):
     def test_reports_lost_tokens(self):
         with tempfile.TemporaryDirectory() as tmp:
-            repo = Path(tmp)
-            skill = repo / "skills" / "demo"
-            skill.mkdir(parents=True)
-            (skill / "SKILL.md").write_text(FRONT + "`keep_me` と `drop_me`、https://example.com/x\n", encoding="utf-8")
-            git = ["git", "-C", str(repo), "-c", "user.email=t@example.com", "-c", "user.name=t"]
-            subprocess.run(git[:3] + ["init", "-q"], check=True)
-            subprocess.run(git + ["add", "."], check=True)
-            subprocess.run(git + ["commit", "-qm", "init"], check=True)
+            skill = commit_skill(Path(tmp), FRONT + "`keep_me` と `drop_me`、https://example.com/x\n")
             (skill / "SKILL.md").write_text(FRONT + "`keep_me`\n", encoding="utf-8")
             (skill / "scripts").mkdir()
             (skill / "scripts" / "run.sh").write_text("echo https://example.com/x\n", encoding="utf-8")
