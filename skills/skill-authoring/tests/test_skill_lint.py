@@ -103,6 +103,19 @@ class LintTest(unittest.TestCase):
         _, out = self.lint()
         self.assertIn("references/a.md:1: warn dup", out)
 
+    def test_space_around_digits(self):
+        self.write("SKILL.md", FRONT + "\n100 行以内にする。\n上限は 100。\n既定で18:00 から09:00 まで。\n")
+        _, out = self.lint()
+        self.assertIn("SKILL.md:8: warn space", out)
+        self.assertIn("SKILL.md:9: warn space", out)
+        self.assertIn("SKILL.md:10: warn space", out)
+
+    def test_space_check_skips_code_words_and_quotes(self):
+        self.write("SKILL.md", FRONT + "\n`3 行` を見る。h1 は1つ。Python 3.9 で動く。SKILL.md:12 と同じ。「100 行」ではなく「100行」と書く。\n"
+                   "1. 手順を書く。\n")
+        _, out = self.lint()
+        self.assertNotIn("warn space", out)
+
     def test_table_is_warned_in_any_doc(self):
         table = "| a | b |\n|---|---|\n| 1 | 2 |\n"
         self.write("SKILL.md", FRONT + "\n`references/a.md` を読む。\n\n" + table)
@@ -139,7 +152,7 @@ class BaseTest(unittest.TestCase):
             _, out = run("lint", str(skill), "--base", "HEAD")
             self.assertEqual(out.count("warn table"), 1, out)
             self.assertIn("SKILL.md:14: warn table", out)
-            self.assertIn("base にもあった warn と note 1 件は省いた", out)
+            self.assertIn("base にもあった warn と note 1件は省いた", out)
 
     def test_errors_are_always_shown(self):
         with tempfile.TemporaryDirectory() as tmp:

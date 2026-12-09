@@ -52,7 +52,7 @@
 
 | view | URL | 表示するタスク |
 |---|---|---|
-| In-Progress | `https://www.notion.so/shomrkm/66adfdd3961e48c8a533ec01dbf24478?v=259d4af9764f8067b2e8000c4d28c973` | 未完了で、期限が 1 週間以内か `task_type` が `Today` |
+| In-Progress | `https://www.notion.so/shomrkm/66adfdd3961e48c8a533ec01dbf24478?v=259d4af9764f8067b2e8000c4d28c973` | 未完了で、期限が1週間以内か `task_type` が `Today` |
 | Board | `https://www.notion.so/shomrkm/66adfdd3961e48c8a533ec01dbf24478?v=252d4af9764f80bc92ea000cf4a8c1e6` | `task_type` ごとのかんばん |
 | By Project | `https://www.notion.so/shomrkm/66adfdd3961e48c8a533ec01dbf24478?v=259d4af9764f804b875d000ca1894a5b` | プロジェクトごと |
 | All | `https://www.notion.so/shomrkm/66adfdd3961e48c8a533ec01dbf24478?v=243175a531f54dbea1a40e279b565eef` | `Completed` と `Closed` 以外 |
@@ -77,7 +77,7 @@
 ---
 ```
 
-`ai-ready` のチケットを実行するときは、`description` とこの 4 つのセクションから作業の内容と完了条件を決める。
+`ai-ready` のチケットを実行するときは、`description` とこの4つのセクションから作業の内容と完了条件を決める。
 
 ## Projects DB
 
@@ -152,7 +152,7 @@ DB 名は `Reveiw` (Review ではない)。
 
 `Status` の選択肢: `deprecated`、`in-progress`、`in-review`、`completed`
 
-`Tags` のよく使う値 (全部で 130 個を超える):
+`Tags` のよく使う値 (全部で130個を超える):
 
 - 技術: `python`、`JavaScript`、`TypeScript`、`Ruby`、`Rails`、`React`、`Frontend`、`backend`、`DB`、`postgreSQL`、`mongodb`、`Big Query`、`Redshift`、`AWS`、`Docker`、`git`、`vim`、`vscode`、`Linux`、`mac`、`windows`、`HTML`、`CSS`、`tailwindcss`、`styled-components`、`emotion`、`Material-UI`、`mui`、`Prisma`、`GraphQL`、`Web Accessibility`、`a11y`、`OOP`、`Design Pattern`、`Clean Architecture`
 - 業務と組織: `smarthr`、`Scrum`、`OKR`、`交渉術`、`360度評価・フィードバック`、`QA`、`CS`、`HR Analytics`、`New Relic`、`Incident`、`dashboard`、`monitoring`
@@ -201,8 +201,8 @@ DB 名は `Reveiw` (Review ではない)。
 |---|---|---|
 | Unread | `https://www.notion.so/shomrkm/e628b52db7d04ebfbde8d94671e1af5c?v=c0aa238bf08f4063803f9b0d3e48fd72` | `Status` が `Finished`、`Closed` 以外 |
 | Favorites | `https://www.notion.so/shomrkm/e628b52db7d04ebfbde8d94671e1af5c?v=837e674fd53e43c69c02ce26ff59c154` | `Label` に `Favorite` |
-| 2026 | `https://www.notion.so/shomrkm/e628b52db7d04ebfbde8d94671e1af5c?v=2e4d4af9764f809e9ee2000c4cadd050` | 2026 年に読んだもの |
-| 2025 | `https://www.notion.so/shomrkm/e628b52db7d04ebfbde8d94671e1af5c?v=163e20ce86064eef9e7eb2b46746d45c` | 2025 年に読んだもの |
+| 2026 | `https://www.notion.so/shomrkm/e628b52db7d04ebfbde8d94671e1af5c?v=2e4d4af9764f809e9ee2000c4cadd050` | 2026年に読んだもの |
+| 2025 | `https://www.notion.so/shomrkm/e628b52db7d04ebfbde8d94671e1af5c?v=163e20ce86064eef9e7eb2b46746d45c` | 2025年に読んだもの |
 
 ## Books
 
@@ -231,7 +231,7 @@ DB 名は `Reveiw` (Review ではない)。
 
 ## MCP でのプロパティの書き方
 
-日付は 3 つに展開する。`end` は範囲のときだけ書く。`is_datetime` は日付だけなら `0`、時刻を含むなら `1`。
+日付は3つに展開する。`end` は範囲のときだけ書く。`is_datetime` は日付だけなら `0`、時刻を含むなら `1`。
 
 ```jsonc
 "date:due_date:start": "2026-05-12",

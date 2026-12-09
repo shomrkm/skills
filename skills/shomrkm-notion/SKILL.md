@@ -1,6 +1,6 @@
 ---
 name: shomrkm-notion
-description: shomrkm の Notion ワークスペースを GTD の運用ルールに沿って操作する。Tasks DB、Projects DB、LifeLog、[GTD] Reveiw DB、Knowledge、Links、Books の 7 つの DB にページを追加、更新、検索する。「タスク追加して」「明日XX」「Today に入れて」「Daily Log」「週次レビュー」「Knowledge にまとめて」「未読のLinks」「読書記録」「ai-ready のチケット」「Notion に書いて」「Notion から探して」のように shomrkm の Notion を触る依頼では、必ずこのスキルを使う。DB ID、プロパティ名、GTD のステータス値は references/databases.md にあるので、推測せずに参照する。
+description: shomrkm の Notion ワークスペースを GTD の運用ルールに沿って操作する。Tasks DB、Projects DB、LifeLog、[GTD] Reveiw DB、Knowledge、Links、Books の7つの DB にページを追加、更新、検索する。「タスク追加して」「明日XX」「Today に入れて」「Daily Log」「週次レビュー」「Knowledge にまとめて」「未読のLinks」「読書記録」「ai-ready のチケット」「Notion に書いて」「Notion から探して」のように shomrkm の Notion を触る依頼では、必ずこのスキルを使う。DB ID、プロパティ名、GTD のステータス値は references/databases.md にあるので、推測せずに参照する。
 ---
 
 # shomrkm-notion
@@ -40,7 +40,7 @@ DB ID、プロパティ名、運用ルールはどちらのモードでも `refe
 ## ルール
 
 - `task_type`、`due_date`、`labels`、`Tags`、`Status` は、ユーザーが指定しない限り推測で埋めない。
-- 質問は AskUserQuestion 1 回にまとめ、2〜3 問を目安に、多くても 4 問にする。文章では質問しない。指定済みの項目は聞き直さない。
+- 質問は AskUserQuestion 1 回にまとめ、2〜3問を目安に、多くても4問にする。文章では質問しない。指定済みの項目は聞き直さない。
 - プロパティ名と選択肢は `references/databases.md` から一字も変えずに写す。typo や前後のスペースを含む値がある。
 - 今日は `currentDate` を使う。「明日」のような相対的な日付は `YYYY-MM-DD` に直し、ユーザーに確認する。
 - `Notion:create-task`、`Notion:create-page`、`Notion:database-query` のような汎用の Notion スキルは使わない。

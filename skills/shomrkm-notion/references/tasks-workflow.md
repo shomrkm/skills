@@ -5,7 +5,7 @@
 ユーザーが指定していない項目を、AskUserQuestion 1 回で聞く。
 
 1. `task_type`: `Today`、`Next Actions`、`Someday / Maybe`、`Wait for`、`Routin` のどれか。「明日やる」も `Today` か `Next Actions` かを聞く。
-2. `due_date`: 相対的な日付は具体的な日付にして確認する (例: 今日が 2026-05-11 なら「`2026-05-12` でよいか」)。`Today` なら、ふつう期限も今日になる。
+2. `due_date`: 相対的な日付は具体的な日付にして確認する (例: 今日が2026-05-11なら「`2026-05-12` でよいか」)。`Today` なら、ふつう期限も今日になる。
 3. `project`: 紐付けるか。紐付けるなら Projects DB の In Progress の view から候補を出す。
 4. `description`: タスクの中身を一言も聞いていないときだけ聞く。空でもよい。
 
@@ -31,7 +31,7 @@
 
 ## タスクを更新する
 
-`notion-update-page` を `command: "update_properties"` で使う。対象のタスクが 1 つに決まらなければ、`notion-search` か In-Progress の view で候補を出し、AskUserQuestion で選んでもらう。
+`notion-update-page` を `command: "update_properties"` で使う。対象のタスクが1つに決まらなければ、`notion-search` か In-Progress の view で候補を出し、AskUserQuestion で選んでもらう。
 
 | 依頼 | 書くプロパティ |
 |---|---|
@@ -57,7 +57,7 @@
 2. 今の配列に値を足すか、配列から値を除く。すべて外すなら `[]`。
 3. できた配列全体を書く (例: `"labels": ["foo", "ai-ready"]`)。
 
-`ai-ready` を付けるのは、次の 2 つを満たすときだけ。満たさなければ、足りないものを示し、「書き足してから付ける」か「このまま付ける」かを AskUserQuestion で選んでもらう。
+`ai-ready` を付けるのは、次の2つを満たすときだけ。満たさなければ、足りないものを示し、「書き足してから付ける」か「このまま付ける」かを AskUserQuestion で選んでもらう。
 
 - `description` が空でない。
 - `## Goal` に完了条件があり、`{Task completion conditions 1}` のままではない。

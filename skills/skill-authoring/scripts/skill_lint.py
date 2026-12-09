@@ -38,6 +38,8 @@ WHY_SENTENCE = [
 ]
 WHY_CLAUSE = re.compile(r"(ので|ため)、")
 QUOTED = re.compile(r"「[^」]*」|『[^』]*』|\"[^\"]*\"|“[^”]*”")
+JP_CHAR = r"[\u3040-\u30ff\u3400-\u9fff\uff01-\uff60、。「」『』（）〜]"
+DIGIT_SPACE = re.compile(rf"{JP_CHAR} +\d|(?<![A-Za-z_\d.:])(?<![A-Za-z] )\d(?:[\d.,:]*\d)? +{JP_CHAR}")
 EXAMPLE_LINE = re.compile(r"^(NG|OK|例|悪い例|良い例|Bad|Good|Before|After)\s*[:：]", re.I)
 RESTATE_HEADING = re.compile(r"^#{1,6}\s*(避ける|やってはいけない|してはいけない|禁止事項|アンチパターン|NG|よくある間違い|anti-?patterns?|don'?ts?|pitfalls)", re.I)
 TRIGGER_HEADING = re.compile(r"^#{1,6}\s*(いつ使う|使うとき|使う場面|トリガー|when to use)", re.I)
@@ -64,7 +66,7 @@ class Report:
         count = {lv: sum(1 for i in self.items if i[2] == lv) for lv in ("error", "warn", "note")}
         print(f"-- {count['error']} error(s), {count['warn']} warning(s), {count['note']} note(s)")
         if omitted:
-            print(f"-- base にもあった warn と note {omitted} 件は省いた")
+            print(f"-- base にもあった warn と note {omitted}件は省いた")
         errors = count["error"]
         return 1 if errors else 0
 
@@ -111,9 +113,9 @@ def check_frontmatter(skill: Path, lines: list[str], rep: Report) -> int:
         rep.add("SKILL.md", 2, "error", "frontmatter", f"name {meta['name']!r} がディレクトリ名と違う")
     desc = meta.get("description", "")
     if len(desc) > MAX_DESC:
-        rep.add("SKILL.md", 3, "error", "desc", f"description が {len(desc)} 文字 (上限 {MAX_DESC})")
+        rep.add("SKILL.md", 3, "error", "desc", f"description が{len(desc)}文字 (上限{MAX_DESC})")
     elif len(desc) > WARN_DESC:
-        rep.add("SKILL.md", 3, "warn", "desc", f"description が {len(desc)} 文字。トリガーの言い換えを 1 つにまとめる")
+        rep.add("SKILL.md", 3, "warn", "desc", f"description が{len(desc)}文字。トリガーの言い換えを1つにまとめる")
     return body_start
 
 
@@ -142,7 +144,7 @@ def check_body(rel: str, lines: list[str], start: int, rep: Report, top: bool) -
         size = end - section_start
         if top and section_title and size > MAX_SECTION:
             rep.add(rel, section_start + 1, "warn", "split",
-                    f"節「{section_title}」が {size} 行。全分岐で要らないなら references/ に出す")
+                    f"節「{section_title}」が{size}行。全分岐で要らないなら references/ に出す")
 
     def close_table(end: int) -> None:
         rep.add(rel, table_start, "warn", "table", "表は使わない。「見出し: 値」の箇条書きにする")
@@ -160,10 +162,10 @@ def check_body(rel: str, lines: list[str], start: int, rep: Report, top: bool) -
                     pass
                 elif block_lang in ("bash", "sh", "shell", "zsh") and len(cmds) >= MIN_SCRIPT_CMDS:
                     rep.add(rel, block_start, "warn", "script",
-                            f"コマンドが {len(cmds)} 行続く。scripts/ に置いて 1 行で呼ぶ")
+                            f"コマンドが{len(cmds)}行続く。scripts/ に置いて1行で呼ぶ")
                 elif len(block_lines) > MAX_BLOCK:
                     rep.add(rel, block_start, "warn", "split",
-                            f"コードブロックが {len(block_lines)} 行。references/ か scripts/ に出す")
+                            f"コードブロックが{len(block_lines)}行。references/ か scripts/ に出す")
             continue
         if in_code:
             block_lines.append(line)
@@ -188,6 +190,9 @@ def check_body(rel: str, lines: list[str], start: int, rep: Report, top: bool) -
             continue
 
         text = strip_markup(line)
+        m = DIGIT_SPACE.search(QUOTED.sub("「…」", re.sub(r"`[^`]*`", "code", re.sub(r"^\s*(?:[-*+]|\d+\.)\s+", "", line))))
+        if m:
+            rep.add(rel, lineno, "warn", "space", f"数字と和文のあいだの半角スペースを削除する: {m.group(0)}")
         if line.lstrip().startswith(">") or EXAMPLE_LINE.match(text):
             continue
         for sent in sentences(QUOTED.sub("「…」", line.strip())):
@@ -233,7 +238,7 @@ def check_duplicates(skill: Path, docs: list[Path], rep: Report) -> None:
                 continue
             if norm in seen:
                 prev = seen[norm]
-                rep.add(rel, lineno, "warn", "dup", f"{prev[0]}:{prev[1]} と同じ文。1 か所に寄せる")
+                rep.add(rel, lineno, "warn", "dup", f"{prev[0]}:{prev[1]} と同じ文。1か所に寄せる")
             else:
                 seen[norm] = (rel, lineno)
 
@@ -246,7 +251,7 @@ def collect(skill: Path) -> Report:
         return rep
     lines = skill_md.read_text(encoding="utf-8").splitlines()
     if len(lines) > MAX_LINES:
-        rep.add("SKILL.md", len(lines), "error", "lines", f"{len(lines)} 行 (上限 {MAX_LINES})")
+        rep.add("SKILL.md", len(lines), "error", "lines", f"{len(lines)}行 (上限{MAX_LINES})")
     body_start = check_frontmatter(skill, lines, rep)
     docs = doc_files(skill)
     for doc in docs:

@@ -5,7 +5,7 @@
 1. URL を WebFetch で開き、タイトルと概要を取る。取れなければタイトルを聞く。URL が複数あれば、すべて追加する。
 2. 次の項目を AskUserQuestion 1 回で確認する。
    - `Category`: 内容から候補を示す。
-   - `Label`: 既存の値 (`databases.md`) から 1〜3 個を示す。新しい値は、ユーザーが望んだときだけ作る。
+   - `Label`: 既存の値 (`databases.md`) から1〜3個を示す。新しい値は、ユーザーが望んだときだけ作る。
    - `Status`: 既定は `Ready to Start`。読み終えていれば `Finished`。
    - `Read Date`: `Status` が `Reading` か `Finished` なら、今日でよいか。
    - `AI summary`: 概要を取れたときに、短い要約を書くか。

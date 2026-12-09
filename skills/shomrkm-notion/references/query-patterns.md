@@ -13,9 +13,9 @@ view を使う検索は `notion-query-data-sources` に `{"data": {"mode": "view
 | 進行中のプロジェクト | Projects DB の In Progress の view |
 | 最近の Knowledge | Knowledge の All の view |
 | 今週の Daily Log | LifeLog の view (`https://www.notion.so/shomrkm/43772e6fc21c4755b5c37a6ed77955a2?v=41f4b0017edd40a8862ad6d3600377dc`)。結果から `Date` が今週のものを選ぶ |
-| キーワード | `notion-search` に `query` を渡す。1 つの DB に絞るなら `data_source_url` も渡す |
+| キーワード | `notion-search` に `query` を渡す。1つの DB に絞るなら `data_source_url` も渡す |
 
-検索では先に結果を出す。結果が 20 件を超えるとき、「最近」の範囲が決まらないとき、どの DB を探すかが決まらないときだけ、AskUserQuestion で絞り込みを聞く。
+検索では先に結果を出す。結果が20件を超えるとき、「最近」の範囲が決まらないとき、どの DB を探すかが決まらないときだけ、AskUserQuestion で絞り込みを聞く。
 
 ## ai-ready のチケットを日付の範囲で取る
 
@@ -31,7 +31,7 @@ scripts/notion_api.py ai-ready --from 2026-12-01 --to 2026-12-14 --content
 | `--date-prop` | 範囲を当てるプロパティ。既定は `due_date`。`working date`、`completed_at` も選べる |
 | `--include-done` | `Completed`、`Closed`、archive 済みも含める |
 | `--content` | 本文を markdown で付ける。AI に作業させるときに付ける |
-| `--limit` | 件数の上限。既定は 50 |
+| `--limit` | 件数の上限。既定は50 |
 
 結果は期限の早い順の JSON になる。範囲を指定すると、日付が空のチケットは入らない。
 
@@ -64,7 +64,7 @@ ORDER BY due
 
 ## 結果の見せ方
 
-既定では 10 件ほどに絞り、主なプロパティと各行の Notion の URL を出す。
+既定では10件ほどに絞り、主なプロパティと各行の Notion の URL を出す。
 
 ```
 今日のタスク (task_type=Today, 4件):
