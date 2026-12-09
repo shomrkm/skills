@@ -57,10 +57,10 @@ GTD の Project の状況を集約し、進捗サマリと次の一手の提案�
 タスク取得時の注意 (詳細は `shomrkm-notion` の query-patterns.md):
 
 - 完了数は `task_type = 'Completed'` を数えて求める。`progress` (rollup) と `is_completed` (formula) は SQL から読めない
-- **archive で絞り込まない。** 完了タスクは archive されるため、`is_archived = '__NO__'` で絞ると完了数が必ず 0 になる
+- **archive で絞り込まない。** 完了タスクは archive されるため、`is_archived = '__NO__'` で絞ると完了数が必ず0になる
 - 各 Project ページ本文の `## As-Is` と `## To-Be`
 
-アクティブ Project が 0 件なら、何もせず終了する (Slack にも投稿しない)。
+アクティブ Project が0件なら、何もせず終了する (Slack にも投稿しない)。
 
 ### 3. Project ごとに状態を判定
 
@@ -68,9 +68,9 @@ GTD の Project の状況を集約し、進捗サマリと次の一手の提案�
 
 | 状態 | 条件 |
 |---|---|
-| `情報不足` | `To-Be` が空、または紐づくタスクが 0 件 |
-| `要判断` | 期限切れタスクが 3 件以上、または `Wait for` が全体の半数以上 |
-| `停滞` | 直近 2 週間で `completed_at` が 1 件も入っておらず、かつ Project 作成から 2 週間以上経っている |
+| `情報不足` | `To-Be` が空、または紐づくタスクが0件 |
+| `要判断` | 期限切れタスクが3件以上、または `Wait for` が全体の半数以上 |
+| `停滞` | 直近2週間で `completed_at` が1件も入っておらず、かつ Project 作成から2週間以上経っている |
 | `順調` | 上記いずれにも該当しない |
 
 ### 4. 次の一手を組み立てる

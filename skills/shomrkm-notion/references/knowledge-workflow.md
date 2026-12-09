@@ -5,8 +5,8 @@ Knowledge にはあとで読み返す知識を書く。その日の出来事は 
 ## 確認する項目
 
 1. `Title`: 指定がなければ、内容を短く要約した案を出す。ユーザーの発言をそのままタイトルにしない。
-2. `Tags`: 既存のタグ (`databases.md`) から 3〜5 個を示して選んでもらう。新しいタグは、ユーザーが望んだときだけ作る。
-3. `description`: 1 行の要約を下書きして確認してもらう。
+2. `Tags`: 既存のタグ (`databases.md`) から3〜5個を示して選んでもらう。新しいタグは、ユーザーが望んだときだけ作る。
+3. `description`: 1行の要約を下書きして確認してもらう。
 4. 本文の形: 内容に合わせて提案する。Cornell Note はユーザーが望んだときだけ使う。
    - 手順: 箇条書き
    - 概念の理解: Cornell Note
@@ -36,13 +36,13 @@ Knowledge にはあとで読み返す知識を書く。その日の出来事は 
 
 Cornell Note にするときは、本文に `assets/templates/cornell-note.md` の構造を入れ、会話から次を下書きする。書き込む前に下書きを見せて承認をもらう。
 
-- Cue: 内容を思い出すための問いを 2〜3 個
+- Cue: 内容を思い出すための問いを2〜3個
 - Note: 学んだことの箇条書き
-- Summary: 1 段落の要約
+- Summary: 1段落の要約
 
 ## 例
 
-「Notion API の prompt caching まとめておきたい」: `Title` (例: 「Anthropic Prompt Caching」)、`Tags` (`AI`、`claude`、`Stock-doc`、`Prompt Engineering` から)、本文の形、`is leaning note`、`Status` を 1 回で聞いて作る。
+「Notion API の prompt caching まとめておきたい」: `Title` (例: 「Anthropic Prompt Caching」)、`Tags` (`AI`、`claude`、`Stock-doc`、`Prompt Engineering` から)、本文の形、`is leaning note`、`Status` を1回で聞いて作る。
 
 ## 報告の形
 
