@@ -35,11 +35,16 @@ description: Slack と Notion の1日分の動きを、shomrkm の Notion の Kn
 6. Slack にも Notion にも動きがなければ、ページも生ダイジェストも作らずに `empty` で報告する。全チャンネルを読めなかったときは `empty` ではなく `blocked` にする。
 7. Daily Log を書く。
    - 当日の Daily Log がなければ、`assets/daily-log.md` を本文にして作る。
-   - すでにあれば `notion-fetch` で読み、まだ載っていない内容だけを足す。人が書き足した文を残すため、全文は置き換えない。
+   - すでにあれば `notion-fetch` で読み、まだ載っていない内容だけを足す。人が書き足した文を残すため、全文は置き換えない。「取り込みメタ」だけは今回の実行の値に書き換える。
 8. 次の「知見の選び方」で知見を選び、ページにする。
    - 直近7日の知見のページと実質同じなら、新しく作らず、そのページの `Sources` に当日の Daily Log を足す。
    - 同じものがなければ、`references/knowledge-db.md` の「知見のページ」のプロパティで作る。
-9. 集めた内容を生ダイジェストに書く。すでにあれば、まだ載っていない内容だけを足す。
+9. 集めた内容を生ダイジェストに書く。
+   - ファイルがなければ、`assets/digest.md` の形で作る。
+   - すでにあれば、本文にはまだ載っていない内容だけを足す。frontmatter は `created` を残し、`insights` には今回のページを足し、ほかは今回の実行の値に書き換える。frontmatter がなければ先頭に付ける。
+   - `status` は「報告」の `ingested` か `updated` にする。
+   - `slack_channels` は指定されたチャンネルの数にする。`slack_failed` は `channel` と `reason` を持つ項目の配列にし、`#` で始まるチャンネル名は引用符で囲む。
+   - `insights` は知見のページの URL の配列にする。
 10. 生ダイジェストのファイルだけを `git add` し、`chore: notion knowledge ingest YYYY-MM-DD` でコミットする。実行環境かユーザーが指定したブランチに push する。指定がなければ push せず、報告に書く。
 
 ## 知見の選び方

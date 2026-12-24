@@ -16,7 +16,6 @@
 
 ---
 ## 取り込みメタ
-- 実行: YYYY-MM-DD HH:MM JST / notion-knowledge-ingest
-- ウィンドウ: YYYY-MM-DD 00:00〜HH:MM JST
-- 収集元: Slack Nch (失敗 Nch: チャンネル名と理由) / Notion 当日ページ N件
-- 切り出した知見: (ページへのリンク)
+- 実行: YYYY-MM-DD HH:MM JST
+- 期間: YYYY-MM-DD 00:00〜HH:MM JST
+- 読めなかったチャンネル: (チャンネル名と理由。なければ「なし」)
