@@ -10,7 +10,7 @@ description: Slack と Notion の1日分の動きを、shomrkm の Notion の Kn
 - 期間: 当日00:00 JST から実行時刻まで。ユーザーが指定した期間があればそれを使う。
 - 書き込み先: Knowledge DB だけ。
 - claude-wiki リポジトリ: カレントディレクトリが claude-wiki ならそこを、違えば `~/Repository/claude-wiki` を使う。以下 `<wiki>` と書く。
-- 収集するチャンネルの一覧: `<wiki>/docs/routines/notion-knowledge-ingest-channels.md`
+- 収集するチャンネル: プロンプトで指定された Slack チャンネル。このスキルのリポジトリは公開なので、チャンネル名をスキルのファイルに書かない。
 - 生ダイジェスト: `<wiki>/.raw/digests/notion-ingest-YYYY-MM-DD.md`
 
 ## 規則
@@ -28,9 +28,9 @@ description: Slack と Notion の1日分の動きを、shomrkm の Notion の Kn
 ## 手順
 
 1. `TZ=Asia/Tokyo date '+%F %R'` で当日の日付と実行時刻を決める。
-2. `references/knowledge-db.md` とチャンネルの一覧を読む。
-3. `references/knowledge-db.md` の「重複を調べるクエリ」を2つとも実行する。一覧のファイルがないか、クエリが失敗したら、何も書かずに `blocked` で報告する。
-4. 一覧のチャンネルから、期間内の投稿とそのスレッドを読む。読めなかったチャンネルは飛ばし、名前と理由を控える。
+2. プロンプトにチャンネルの指定がなければ、推測で選ばずにユーザーに聞く。スケジュール実行のように聞けないときは、何も書かずに `blocked` で報告する。
+3. `references/knowledge-db.md` を読み、「重複を調べるクエリ」を2つとも実行する。クエリが失敗したら、何も書かずに `blocked` で報告する。
+4. 指定されたチャンネルから、期間内の投稿とそのスレッドを読む。読めなかったチャンネルは飛ばし、名前と理由を控える。
 5. 期間内に作成・更新された Notion のページを、`notion-search` で探して読む。Knowledge DB のページは除く。
 6. Slack にも Notion にも動きがなければ、ページも生ダイジェストも作らずに `empty` で報告する。全チャンネルを読めなかったときは `empty` ではなく `blocked` にする。
 7. Daily Log を書く。
