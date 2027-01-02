@@ -9,8 +9,8 @@
 
 ## 描き方を選ぶ
 
-- **関係・構造 → Mermaid**（既定）: ```mermaid``` のコードブロックで書く。Notion とチャットの両方でそのまま表示される。`graph TD`（土台を上、結論を下）、`sequenceDiagram`、`stateDiagram-v2`、`mindmap`、`timeline` など。
-- **位置・形 → SVG か matplotlib**: Mermaid で配置できない幾何の図。サブエージェント（Agent ツール、`general-purpose`）に作らせ、PNG に描画して画像を自分で見て確かめさせる。Notion に載せるときは `shomrkm-notion` の手順でファイルを添付する。
+- **関係・構造 → Mermaid**（既定）: ```mermaid``` のコードブロックで書く。`graph TD`（土台を上、結論を下）、`sequenceDiagram`、`stateDiagram-v2`、`mindmap`、`timeline` など。
+- **位置・形 → SVG か matplotlib**: Mermaid で配置できない幾何の図。サブエージェント（Agent ツール、`general-purpose`）に作らせ、PNG に描画して画像を自分で見て確かめさせる。
 
 ## 一つの考え、最小の要素
 
